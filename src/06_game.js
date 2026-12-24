@@ -1,0 +1,134 @@
+// ───────── баланс ─────────
+const TOOLS=[
+ {n:'Детская лопатка',s:'Подарок деда. Для глины сойдёт',price:0,r:.44,iv:.50,pw:1,e:2.2},
+ {n:'Сапёрная лопата',s:'Уверенно берёт глину и песчаник',price:260,r:.55,iv:.45,pw:2.4,e:2.4},
+ {n:'Стальная кирка',s:'Раскалывает сланец',price:1400,r:.62,iv:.42,pw:5.5,e:2.8},
+ {n:'Отбойный молоток',s:'Бьёт без остановки, справится с гранитом',price:6200,r:.70,iv:.20,pw:10,e:2},
+ {n:'Алмазный бур',s:'Режет гранит, входит в базальт',price:24000,r:.88,iv:.17,pw:18,e:2.3,mot:1},
+ {n:'Плазменный резак',s:'Плавит любую породу',price:78000,r:1.12,iv:.13,pw:34,e:2.8,mot:1}];
+const UP={
+ bag:{n:'Рюкзак',f:v=>v+' мест',v:[8,12,18,26,36,50],p:[90,420,1900,7500,26000]},
+ bat:{n:'Аккумулятор',f:v=>v+' ед.',v:[100,160,250,380,560,800],p:[110,520,2300,8800,30000]},
+ reach:{n:'Дальность копания',f:v=>v.toFixed(1).replace('.',',')+' м',v:[2.2,2.5,2.8,3.2,3.6,4],p:[150,650,2600,9000,26000]},
+ light:{n:'Налобный фонарь',f:v=>'луч '+v+' м',v:[9,12,16,21,28],p:[200,950,4200,15000]},
+ scan:{n:'Сканер',f:v=>v?v[0].toString().replace('.',',')+' м · '+v[1]+' с':'нет',v:[0,[2,2],[3.2,3],[4.5,4],[6,5],[8,6.5]],p:[300,1300,5200,17000,42000]},
+ jet:{n:'Джетпак',f:v=>v?v[0].toString().replace('.',',')+' с тяги':'нет',v:[0,[1.3,5],[2.2,5.8],[3.4,6.6],[5,7.6],[7,8.8],[10,10.5]],p:[750,2600,7800,18000,34000,55000]}};
+const SCAN_E=5,LAMP_P=15;
+let S;
+const newS=()=>({v:1,gen:1,seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
+const val=k=>UP[k].v[S.up[k]],bagMax=()=>val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length),price=i=>Math.round(info(i).v*bonus());
+// ───────── сохранение: браузер + личное облако страницы ─────────
+const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
+ takenStr(){const n=Math.ceil(IT.n/6);let s='';for(let i=0;i<n;i++){let v=0;for(let b=0;b<6;b++)if(IT.s[i*6+b]===T_GONE)v|=1<<b;s+=B64[v]}return s},
+ obj(){return{...S,taken:this.takenStr(),moved:{...moved},n:IT.n}},
+ local(){try{localStorage.setItem(this.key,JSON.stringify(this.obj()));localStorage.setItem(this.key+'.dig',digLog.join(''))}catch(e){}},
+ readLocal(){try{const s=JSON.parse(localStorage.getItem(this.key));if(s&&s.v)return{s,log:localStorage.getItem(this.key+'.dig')||''}}catch(e){}return null},
+ async cloudInit(){try{const u=window.claude?.use&&await claude.use('user'),d=u&&await claude.use('db');if(!d)return null;const id=await u.id();if(!id)return null;this.db=d;this.base='data/users/'+id+'/';const q=await d.doc(this.base+'kern').get();if(!q.exists)return null;const s=JSON.parse(q.data().j);let log='';const n=q.data().segs||0;const parts=await Promise.all([...Array(n)].map((_,i)=>d.doc(this.base+'kern-dig-'+i).get()));for(const p of parts){if(!p.exists)return null;log+=p.data().d}this.saved=log.length;return{s,log}}catch(e){return null}},
+ busy:false,async cloud(){if(!this.db||this.busy||!S||!playing())return;this.busy=true;try{const log=digLog.join(''),Z=16000,n=Math.ceil(log.length/Z),from=log.length>=(this.saved||0)?Math.floor((this.saved||0)/Z):0;for(let i=from;i<n;i++)await this.db.doc(this.base+'kern-dig-'+i).set({d:log.slice(i*Z,(i+1)*Z)});await this.db.doc(this.base+'kern').set({j:JSON.stringify(this.obj()),segs:n});this.saved=log.length}catch(e){}this.busy=false},
+ t:0,tick(dt){this.t+=dt;if(this.t>12){this.t=0;this.local();this.k=(this.k||0)+1;if(this.k%5===0)this.cloud()}}};
+function rebin(i,y){const b=bin(IT.x[i],IT.y[i],IT.z[i]);if(binH[b]===i)binH[b]=IT.nx[i];else for(let e=binH[b];e>=0;e=IT.nx[e])if(IT.nx[e]===i){IT.nx[e]=IT.nx[i];break}IT.y[i]=y;const c=bin(IT.x[i],y,IT.z[i]);IT.nx[i]=binH[c];binH[c]=i;moved[i]=+y.toFixed(2)}
+// чистый мир под сохранение (или новый)
+function loadWorld(sv){digLog=[];seen.clear();falling.length=0;for(const k in moved)delete moved[k];genField();S=Object.assign(newS(),sv?.s||{});S.up=Object.assign(newS().up,sv?.s?.up||{});delete S.taken;delete S.moved;genItems(S.seed);
+ if(sv){const L=sv.log;for(let i=0;i+8<=L.length;i+=8){const o=L.slice(i,i+8);applyOp(decOp(o),false);digLog.push(o)}const t=sv.s.taken||'';if(sv.s.n===IT.n)for(let i=0;i<IT.n;i++)if(B64R[t[i/6|0]]>>(i%6)&1)IT.s[i]=T_GONE;for(const k in sv.s.moved||{})if(+k<IT.n)rebin(+k,sv.s.moved[k])}
+ for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);dirty.clear();for(let i=0;i<CX*CY*CZ;i++)dirty.add(i);flushChunks();plantGrass();
+ if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});shDirty=true}
+// ───────── игрок ─────────
+const P={wj:3,p:[0,0,6],v:[0,0,0],yaw:0,pitch:-.5,fuel:1,g:true,bob:0,cl:0,sky:1,shake:0,fl:0,dmg:0,land:0};
+const IN={mx:0,my:0,jump:false,act:false,actT:0,up:0};
+let mode='boot';// boot menu play pause shop vitr trailer
+const playing=()=>mode==='play'||mode==='shop'||mode==='pause'||mode==='vitr';
+const WJ=3,EYE=1.5,RAD=.33,SPH=[.34,.9,1.38];
+const eye=()=>{const e=P.e||P.p;return[e[0],e[1]+EYE+Math.sin(P.bob*2)*.017*(P.bs||0)-P.land*.10,e[2]]};
+function follow(dt){const e=P.e;if(!e||len(sub(e,P.p))>1.1){P.e=P.p.slice();return}const k=1-Math.exp(-dt*26),y=1-Math.exp(-dt*(P.g?13:Math.abs(P.v[1])>5?60:30));e[0]+=(P.p[0]-e[0])*k;e[2]+=(P.p[2]-e[2])*k;e[1]+=clamp((P.p[1]-e[1])*y,-9,9);if(Math.abs(P.p[1]-e[1])>.45)e[1]=P.p[1]-Math.sign(P.p[1]-e[1])*.45;const sp=Math.hypot(P.v[0],P.v[2]);P.bs=(P.bs||0)+((P.g?clamp(sp/4.5):0)-(P.bs||0))*Math.min(1,dt*7)}
+const dirOf=(y,p)=>[-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)];
+const DIRS=[[0,-1,0],[0,1,0]];for(let i=0;i<8;i++){const a=i/8*TAU,c=Math.cos(a),q=Math.sin(a);DIRS.push([c,0,q],[c*.72,-.69,q*.72]);if(i%2)DIRS.push([c*.72,.69,q*.72])}
+// столкновения: смотрим настоящую породу в точках на поверхности тела, поэтому над ямой опоры нет
+// Давления со всех сторон складываются по осям, поэтому между двух стен героя не перекидывает, а мелкий зазор SLOP гасит дрожь.
+const SLOP=.009;
+function solve(){let gr=false,wall=null,wd=0;for(let it=0;it<5;it++){const hi=[0,0,0],lo=[0,0,0];let any=false;for(const h of SPH)for(const d of DIRS){if(d[1]<0&&h>.5||d[1]>.1&&h<1)continue;const x=P.p[0]+d[0]*RAD,y=P.p[1]+h+d[1]*RAD,z=P.p[2]+d[2]*RAD,v=D(x,y,z)-SLOP;if(v<=0)continue;
+   let n;if(d[1]===-1)n=[0,1,0];else{n=gradD(x,y,z);if(len(n)<.5||dot(n,d)>-.15)n=mul(d,-1)}const k=Math.min(v,.22);any=true;for(let q=0;q<3;q++){hi[q]=Math.max(hi[q],n[q]*k);lo[q]=Math.min(lo[q],n[q]*k)}
+   // крутая стенка без прыжка не подбрасывает вверх
+   const vn_=!P.air&&n[1]>0&&n[1]<.36?norm([n[0],0,n[2]]):n,q=dot(P.v,vn_);if(q<0)P.v=sub(P.v,mul(vn_,q));if(n[1]>.38)gr=true;if(Math.abs(n[1])<.6&&v>wd){wd=v;wall=n}}
+  if(!any)break;for(let q=0;q<3;q++)P.p[q]+=(hi[q]+lo[q])*(it<3?1:.6)}
+ // постройки
+ const box=(cx,cz,hx,hz)=>{const dx=P.p[0]-cx,dz=P.p[2]-cz;if(Math.abs(dx)<hx&&Math.abs(dz)<hz&&P.p[1]>-2){const a=hx-Math.abs(dx),b=hz-Math.abs(dz);if(a<b)P.p[0]+=Math.sign(dx)*a;else P.p[2]+=Math.sign(dz)*b}};
+ box(SHOP[0],SHOP[2],3.95,2.75);box(VITR[0],VITR[2],1.95,1.0);box(MILL[0],MILL[1],1.8,1.8);const r=Math.hypot(P.p[0],P.p[2]+8);if(r>44){P.p[0]*=44/r;P.p[2]=(P.p[2]+8)*44/r-8}
+ return[gr,wall]}
+const bodyFree=p=>{for(const h of SPH)for(const d of DIRS){if(d[1]<0&&h>.5||d[1]>.1&&h<1)continue;if(D(p[0]+d[0]*RAD,p[1]+h+d[1]*RAD,p[2]+d[2]*RAD)>.035)return false}return true};
+function stepPlayer(dt){let mx=IN.mx,my=IN.my;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const s=Math.sin(P.yaw),c=Math.cos(P.yaw),wx=c*mx-s*my,wz=-s*mx-c*my,sp=4.5,ac=P.g?14:5;
+ P.v[0]+=(wx*sp-P.v[0])*Math.min(1,ac*dt);P.v[2]+=(wz*sp-P.v[2])*Math.min(1,ac*dt);P.v[1]-=19*dt;
+ const jl=val('jet');P.jet=false;
+ P.jb=Math.max(0,(P.jb||0)-dt);P.co=P.g?.16:Math.max(0,(P.co||0)-dt);
+ if(IN.jump){if(!P.jh){P.jh=true;P.ja=0;P.jb=.14}else if(jl&&(P.ja=(P.ja||0)+dt)>.16&&P.fuel>0&&S.en>.2){P.jet=true;P.fuel=Math.max(0,P.fuel-dt/jl[0]);S.en=Math.max(0,S.en-1.3*dt);P.v[1]=Math.min(jl[1],P.v[1]+(26+jl[1]*2)*dt)}}else{P.jh=false;P.ja=0}
+ if(P.jb>0){if(P.co>0){P.v[1]=6.6;P.g=false;P.air=true;P.mn=0;P.co=0;P.jb=0;P.wt=0;AU.noise(500,.8,.1,.1,'lowpass')}
+  else if(P.wt>0&&P.wj>0){const n=norm([P.wn[0],0,P.wn[2]]);P.v=[n[0]*2.5+P.v[0]*.3,5.5,n[2]*2.5+P.v[2]*.3];P.wj--;P.jb=0;P.wt=0;P.air=true;P.mn=0;AU.noise(900,1.2,.22,.1);AU.tone(150+60*(WJ-P.wj),.12,.1,'sine',0,.1);puff([P.p[0]-n[0]*.3,P.p[1]+.3,P.p[2]-n[2]*.3],3,layerAt(H(P.p[0],P.p[2])-P.p[1]).p,.6)}
+  else if(P.wt>0&&!P.wj&&!P.tw){P.tw=1;P.jb=0;say('Три отскока подряд, дальше нужен уступ. Выкопай ступеньку',3.5)}}
+ const vy=P.v[1];P.v[1]=Math.max(P.v[1],-17);const st=Math.min(.16/Math.max(.1,len(P.v)),dt);
+ let gr=false,wall=null;for(let q=dt;q>1e-5;q-=st){const e=Math.min(q,st);P.p=add(P.p,mul(P.v,e));const[g,w]=solve();gr=gr||g;wall=w||wall}
+ // идёшь под уклон — ноги остаются на земле
+ if(P.jet)P.air=true;P.at=P.air?0:(P.at||0)+dt;if(gr&&P.v[1]<=.15)P.air=false;if(P.co>0&&!P.air&&P.v[1]>0&&!gr&&!wall)P.v[1]=0;if(!gr&&P.co>0&&!P.air&&P.v[1]<=0){let q=0;while(q<.28&&D(P.p[0],P.p[1]-q,P.p[2])<=SLOP)q+=.02;if(q<.28){P.p[1]-=Math.min(Math.max(0,q-.02),4.2*dt);P.v[1]=0;gr=true}}
+ if(gr&&!P.g&&vy<-5){P.land=clamp(-vy/14);AU.land();puff(P.p,8,P.sky>.3?LAYERS[0].p:layerAt(H(P.p[0],P.p[2])-P.p[1]).p)}P.g=gr;if(gr&&!P.jet)P.fuel=Math.min(1,P.fuel+dt*(.35+(P.sky>.6?.5:0)));
+ if(wall){P.wn=wall;P.wt=.16}else P.wt=Math.max(0,(P.wt||0)-dt);
+ // постоял на опоре — ноги отдохнули, снова есть три отскока
+ // зажало так, что ноги не достают до дна: это тоже опора, можно прыгать
+ const old=P.lp||P.p.slice(),mv=len(sub(P.p,old))/dt;P.lp=P.p.slice();P.wdg=(wall||gr)&&mv<.35&&P.v[1]<=.5?(P.wdg||0)+dt:0;if(P.wdg>.12&&!gr){gr=true;P.v[1]=0}
+ // стоит без движения — замирает на месте, пока игрок не двинется или под ногами не выкопают
+ P.sl=l<.05&&!IN.jump&&!P.jet&&(gr||wall)&&mv<.6?(P.sl||0)+dt:0;if(P.sl>.12){P.p=old;P.lp=old.slice();P.v=[0,0,0];gr=true}
+ P.rest=gr&&P.v[1]<.6?(P.rest||0)+dt:0;if(P.rest>.07){P.wj=WJ;P.air=false}P.mc=Math.max(0,(P.mc||0)-dt);
+ // допрыгнул до уступа: подтянуться через край
+ P.ft=Math.max(0,(P.ft||0)-dt);if(P.wt>0&&!P.mc&&l>.4){const n=norm([P.wn[0],0,P.wn[2]]),up=(hs,f)=>{if(-(n[0]*wx+n[2]*wz)>.35*l)for(const h of hs)if(bodyFree([P.p[0]-n[0]*f,P.p[1]+h,P.p[2]-n[2]*f])){P.v[1]=Math.max(P.v[1],Math.sqrt(38*(h+.07)));return true}return false};
+  if((P.air||P.at<.45)&&!P.g){if(P.mn<3&&up([.12,.24,.36,.46],.36)){P.mc=.3;P.mn++}}
+  // невысокий бугор на ходу перешагивает сам; если не вышло, на том же месте не дёргается
+  else if(P.g&&!IN.act&&(!P.ft||!P.fx||Math.hypot(P.p[0]-P.fx[0],P.p[2]-P.fx[2])>.35)&&up([.18,.32,.45,.56],.34)){P.mc=.4;P.fx=P.p.slice();P.ft=1.5;P.air=true;P.mn=2;P.co=0;P.g=gr=false}}
+ const gs=Math.hypot(P.v[0],P.v[2]);if(P.g&&l>.1&&gs>.4){const b=P.bob;P.bob+=dt*gs*1.55;if(Math.floor(b/Math.PI)!==Math.floor(P.bob/Math.PI))AU.step(P.sky<.3)}P.land*=Math.exp(-dt*9);
+ if(P.p[1]<-61){P.p[1]=-59}}
+// ───────── прицел ─────────
+let TG=null;
+function aim(){const e=eye(),d=dirOf(P.yaw,P.pitch),R=val('reach')+.8;let t=.15,h=null;for(;t<R;t+=.07)if(D(e[0]+d[0]*t,e[1]+d[1]*t,e[2]+d[2]*t)>0){for(let k=0;k<5;k++)t-=.07/(2<<k)*(D(e[0]+d[0]*t,e[1]+d[1]*t,e[2]+d[2]*t)>0?1:-1);h=t;break}
+ const lim=h??R;let best=null,bt=1e9;const hit=(p,r,ex)=>{const o=sub(p,e),b=dot(o,d);if(b<0||b-r>R)return;const q=dot(o,o)-b*b;if(q<r*r&&b<lim+ex&&b<bt){bt=b;return true}};
+ const m=add(e,mul(d,R/2));for(const i of itemsNear(...m,R/2+.5))if(seen.has(i)&&hit([IT.x[i],IT.y[i],IT.z[i]],Math.max(IT.r[i]*1.12,.17),IT.r[i]*.85))best={k:'item',i};
+ S.lamps.forEach((q,i)=>{if(hit(q,.2,.2))best={k:'lamp',i}});CHESTS.forEach((c,i)=>{if(!S.ch.includes(i)&&hit([c.p[0],c.p[1]+.3,c.p[2]],.6,.5))best={k:'chest',i}});if(!S.heart&&hit(HEART,1.0,.5))best={k:'heart'};
+ if(best){best.t=bt;best.p=add(e,mul(d,bt));return best}if(h!=null){const p=add(e,mul(d,h));return{k:'rock',t:h,p,n:gradD(...p),d}}return null}
+// ───────── копание и сбор ─────────
+const chips=[],parts=[],fly=[];
+function part(p,v,life,s,c,a,g=0,add_=0,gr=0){if(parts.length<620)parts.push({p,v,l:life,L:life,s,c,a,g,ad:add_,gr})}
+const rn=(a=1)=>(Math.random()-.5)*2*a;
+function puff(p,n,c,k=1){const b=.30+.70*Math.max(P.sky,.28);for(let i=0;i<n;i++)part([p[0]+rn(.12),p[1]+rn(.1)+.05,p[2]+rn(.12)],[rn(.8)*k,.5+Math.random()*.7,rn(.8)*k],.5+Math.random()*.6,.07+Math.random()*.10,mul(c,b*(.8+Math.random()*.4)),.20,-.08,0,.30)}
+function chip(p,n,c,k,s=1){for(let i=0;i<k;i++){if(chips.length>=130)chips.shift();chips.push({p:add(p,mul(n,.05)),v:add(mul(n,1.6+Math.random()*2),[rn(1.4),1+Math.random()*1.8,rn(1.4)]),r:Math.random()*6,w:rn(9),a:norm([rn(),rn(),rn()]),s:(.012+Math.random()*Math.random()*.034)*s,c:mul(c,.7+Math.random()*.5),l:1.1+Math.random()*.9})}}
+function bite(p,d,n,feet,tool=S.tool,free=false){const T=TOOLS[tool],dep=H(p[0],p[2])-p[1],L=layerAt(dep),k=T.pw/L.hard,sc=clamp(Math.pow(k,.68),.30,1),r=T.r*sc;
+ if(!free&&(Math.max(Math.abs(p[0]),Math.abs(p[2]))>19.2||p[1]<-60)){say('Дальше порода участка кончается');return 0}
+ const c=add(p,mul(d,r*(sc<.7?.15:.30))),wallDig=d[1]>-.5&&p[1]>feet+.12,clip=wallDig?feet+.02:-1e9;const got=dig(c[0]+rn(.02),c[1],c[2]+rn(.02),r,clip);
+ if(got>0){for(const q of crumbs(...c,r))dig(...q,-1e9);refreshItems(...c,r+.6);if(dep<1.5)cutGrass(p[0],p[2],r*.95);const nn=n||mul(d,-1);puff(p,3+tool,L.p);chip(p,nn,L.p,4+tool*2,.8+r*.6);if(tool>=4)for(let i=0;i<5;i++)part(add(p,mul(nn,.05)),[nn[0]*2+rn(2),nn[1]*2+rn(2)+1,nn[2]*2+rn(2)],.25+Math.random()*.3,.012+Math.random()*.02,tool===5?[.4,1.1,2.2]:[2.4,1.1,.3],3.2,3,1);AU.dig(L.hard,P.sky<.35);if(k<.3)say('Порода почти не поддаётся. Нужен инструмент мощнее',3)}return got}
+function extract(i){IT.s[i]=T_GONE;seen.delete(i);if(!(i in moved))dig(IT.x[i],IT.y[i],IT.z[i],IT.r[i]*.95,-1e9);refreshItems(IT.x[i],IT.y[i],IT.z[i],IT.r[i]+.7)}
+function take(){if(!TG)return false;if(TG.k==='item'){const i=TG.i;if(S.bag.length>=bagMax()){say('Рюкзак полон. Неси добычу в мастерскую');AU.no();IN.actT=.6;return true}const q=info(i);extract(i);S.bag.push(i);fly.push({i,t:0,p:[IT.x[i],IT.y[i],IT.z[i]]});AU.pick(q.T.rar);puff([IT.x[i],IT.y[i],IT.z[i]],4,layerAt(-IT.y[i]).p,.5);if(q.T.rar>1)for(let k=0;k<10;k++)part([IT.x[i],IT.y[i],IT.z[i]],[rn(1.4),rn(1.4)+.8,rn(1.4)],.6,.02,mul(hex(q.T.ui),2.2),3,1,1);pickNote(q);if(S.bag.length===bagMax())say('Рюкзак полон. Пора в мастерскую',4);return true}
+ if(TG.k==='lamp'){S.lamps.splice(TG.i,1);S.nl++;AU.ui();return true}
+ if(TG.k==='chest'){const i=TG.i,C=CHESTS[i];S.ch.push(i);C.o=0;AU.chest();if(!S.finds.includes(C.f))S.finds.push(C.f);const f=FINDS[C.f],m=f.v;S.money+=m;S.earn+=m;for(let k=0;k<26;k++)part([C.p[0]+rn(.3),C.p[1]+.4,C.p[2]+rn(.3)],[rn(.6),1+Math.random()*1.6,rn(.6)],1.3,.018,[2.4,1.5,.5],3,-.2,1);findCard(C.f,m);SAVE.local();return true}
+ if(TG.k==='heart'){S.heart=1;P.fl=1.6;P.shake=1;AU.boom(1.2);AU.brand();for(let k=0;k<90;k++)part([HEART[0]+rn(.6),HEART[1]+rn(.6),HEART[2]+rn(.6)],[rn(4),rn(4),rn(4)],1.8,.05,[3,.9,.3],3.4,0,1);PL.forEach(l=>{if(l.heart)l.c=[1.4,.35,.12]});bigNote('Сердце горы у тебя','Подними его наверх, к мастерской');SAVE.local();return true}return false}
+let sw=null,swAnim=0;
+function stepAct(dt){const T=TOOLS[S.tool];IN.actT-=dt;const mot=S.tool>=3;AU.set(AU.drill||{gain:{setTargetAtTime(){}}},mot&&IN.act&&S.en>0&&mode==='play'?(.05+.03*(S.tool-3)):0,.05);if(AU.c&&AU.dro)AU.dro.frequency.setTargetAtTime([0,0,0,46,110,240][S.tool]*(TG?.k==='rock'?.8:1.1),AU.c.currentTime,.05);
+ if(sw){sw.t+=dt;if(!sw.h&&sw.t>=sw.d*.42){sw.h=true;if(TG&&TG.k==='rock'){if(S.en<T.e){if(!sw.w){say('Заряд кончился. Подзарядись в мастерской',3);AU.no()}}else{const g=bite(TG.p,TG.d,TG.n,P.p[1]);if(g>0){S.en=Math.max(0,S.en-T.e);S.digs++;P.shake=Math.max(P.shake,mot?.10:.2)}}}else{AU.noise(1100,.6,.05,.12);if(!TG&&P.pitch<-.2)say('Далеко. Подойди ближе или опусти прицел')}}if(sw.t>=sw.d)sw=null}
+ if(IN.act&&IN.actT<=0&&!sw){if(TG&&TG.k!=='rock'){if(take())IN.actT=.24}else{sw={t:0,d:T.iv,h:false}}}}
+let scanT=0,scanR=0,scanP=null,scanD=1,scanL=[];
+function scan(){const l=val('scan');if(!l){say('Сканер продаётся в мастерской за 300');AU.no();return}if(scanT>0)return;if(S.en<SCAN_E){say('Не хватает заряда: нужно '+SCAN_E);AU.no();return}S.en-=SCAN_E;scanD=scanT=l[1];scanR=l[0];scanP=eye();AU.scan();scanL=itemsNear(...scanP,scanR).filter(i=>IT.t[i]).map(i=>[Math.hypot(IT.x[i]-scanP[0],IT.y[i]-scanP[1],IT.z[i]-scanP[2]),i]).filter(q=>q[0]<scanR).sort((a,b)=>a[0]-b[0]).slice(0,110).map(q=>q[1]);const ty=[...new Set(scanL.map(i=>IT.t[i]))].sort((a,b)=>b-a).slice(0,3).map(t=>TYPES[t].n.toLowerCase());say(ty.length?'Рядом '+ty.join(', '):'Рядом пусто',2.4)}
+function placeLamp(){if(!S.nl){say('Лампы кончились. В мастерской по '+LAMP_P);AU.no();return}if(!TG||TG.k!=='rock'){say('Наведи прицел на стену или пол');return}S.nl--;S.lamps.push(add(TG.p,add(mul(TG.n,.13),[0,TG.n[1]>.5?.16:-.05,0])).map(v=>+v.toFixed(2)));AU.noise(1500,2,.2,.08);AU.tone(700,.08,.2)}
+// ───────── продажа и покупки ─────────
+function sell(ids){let m=0;for(const i of ids)m+=price(i);S.bag=S.bag.filter(i=>!ids.includes(i));S.money+=m;S.earn+=m;S.sold+=ids.length;if(m){AU.coin(3+ids.length);SAVE.local()}return m}
+function buy(k){let p;if(k==='tool'){const T=TOOLS[S.tool+1];if(!T||S.money<T.price)return AU.no();S.money-=T.price;S.tool++;S.en=enMax()}else if(k==='lamp'){if(S.money<LAMP_P)return AU.no();S.money-=LAMP_P;S.nl++}else{p=UP[k].p[S.up[k]];if(p==null||S.money<p)return AU.no();S.money-=p;S.up[k]++;if(k==='bat')S.en=enMax()}AU.buy();SAVE.local()}
+const chargeCost=()=>Math.ceil((enMax()-S.en)/12);
+function charge(){const c=Math.min(S.money,chargeCost());S.money-=c;S.en=enMax();AU.buy()}
+function toVit(i){const q=info(i),o=S.vit[q.t];S.bag=S.bag.filter(b=>b!==i);if(o!=null)S.bag.push(o);S.vit[q.t]=i;AU.pick(q.T.rar);SAVE.local()}
+const nearShop=()=>Math.hypot(P.p[0]-SHOP[0],P.p[2]-SHOP[2]-2.6)<4.6&&P.p[1]>-1.5,nearVit=()=>Math.hypot(P.p[0]-VITR[0],P.p[2]-VITR[2]-1)<2.7&&P.p[1]>-1.5;
+function goal(){if(S.heart===1)return{t:'Отнеси Сердце в мастерскую',p:[SHOP[0],0,SHOP[2]+3]};if(S.bag.length>=bagMax()||(S.en<TOOLS[S.tool].e&&P.p[1]<1))return{t:S.bag.length>=bagMax()?'Рюкзак полон, пора наверх':'Заряд кончился, пора наверх',p:[SHOP[0],0,SHOP[2]+3]};
+ if(S.digs<3)return{t:'Копай землю под ногами'};if(!S.sold&&S.bag.length<3)return{t:'Найди три камня: '+S.bag.length+' из 3'};if(!S.sold)return{t:'Продай добычу в мастерской',p:[SHOP[0],0,SHOP[2]+3]};
+ for(let i=0;i<3;i++)if(!S.ch.includes(i))return{t:ADITS[i].n,d:-ADITS[i].y-.5,p:[ADITS[i].p[2][0],ADITS[i].y,ADITS[i].p[2][1]]};if(!S.heart)return{t:'Сердце горы',d:58,p:HEART};return{t:'Собери витрину: '+(Object.keys(S.vit).length+S.finds.length)+' из 18'}}
+let lastL=null,drip=0;
+function stepGame(dt){S.t+=dt;const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n;i++)stepPlayer(dt/n);follow(dt);TG=aim();stepAct(dt);if(scanT>0)scanT-=dt;S.pos=P.p.map(v=>+v.toFixed(2));S.yaw=+P.yaw.toFixed(3);S.pitch=+P.pitch.toFixed(3);
+ const d=Math.max(0,H(P.p[0],P.p[2])-P.p[1]);if(d>S.maxD){S.maxD=+d.toFixed(1)}const L=layerAt(d);if(d>.8&&L!==lastL&&L.y>(S.lay||0)){S.lay=L.y;bigNote(L.n,'Глубина '+L.y+' м');AU.boom(.35)}lastL=L;
+ ADITS.forEach((A,i)=>{if(!(S.ad>>i&1)&&Math.abs(P.p[1]-A.y)<1.2){for(let s=0;s<A.p.length;s++)if(Math.hypot(P.p[0]-A.p[s][0],P.p[2]-A.p[s][1])<4){S.ad|=1<<i;bigNote(A.n,['Дед начал отсюда','Здесь он услышал гул','Дальше он не прошёл'][i]);break}}});
+ if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&AU.bird()}
+ if(d>49&&!S.heart){P.hb=(P.hb||0)-dt;const q=Math.hypot(P.p[0]-HEART[0],P.p[1]-HEART[1],P.p[2]-HEART[2]);if(P.hb<0){P.hb=1.15;AU.beat(clamp(1.1-q/18,.08,1))}}}
+// частицы, осколки, падающие камни
+function stepFx(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;if(q.l<=0){parts[i]=parts[parts.length-1];parts.pop();continue}q.v[1]-=q.g*dt*9;const k=Math.exp(-dt*(q.ad?.6:2.2));q.v=mul(q.v,k);q.p=add(q.p,mul(q.v,dt));q.s+=q.gr*dt}
+ for(let i=chips.length-1;i>=0;i--){const q=chips[i];q.l-=dt;if(q.l<=0){chips.splice(i,1);continue}q.v[1]-=14*dt;const np=add(q.p,mul(q.v,dt));if(D(...np)>0){const n=gradD(...np),v=dot(q.v,n);q.v=mul(sub(q.v,mul(n,1.35*v)),.6);q.w*=.5}else q.p=np;q.r+=q.w*dt}
+ for(let i=falling.length-1;i>=0;i--){const q=falling[i];q.v+=12*dt;const y=Math.max(q.to,IT.y[q.i]-q.v*dt);IT.s[q.i]===T_GONE?falling.splice(i,1):(rebin(q.i,y),y<=q.to&&falling.splice(i,1))}
+ for(let i=fly.length-1;i>=0;i--){fly[i].t+=dt*3.2;if(fly[i].t>=1)fly.splice(i,1)}P.shake*=Math.exp(-dt*8);P.fl=Math.max(0,P.fl-dt*1.2);CHESTS.forEach((c,i)=>{c.o=S?.ch.includes(i)?Math.min(1,(c.o??1)+dt*1.6):0})}

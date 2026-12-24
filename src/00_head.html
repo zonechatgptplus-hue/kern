@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Керн, горный прииск</title>
+<meta name="claude:search" content="КЕРН, браузерная 3D-игра от первого лица про подземную добычу. Игрок копает разрушаемый грунт на участке 40 на 40 метров глубиной 60 метров, продаёт десять пород в мастерской, покупает инструменты, сканер и джетпак, ищет штольни деда и Сердце горы. Открывается заставкой студии by PVRVDISE game со стальным знаком на чёрном, при первом запуске есть трейлер. Горизонтальный экран, сенсорное управление, горная долина. Симулятор копания, шахта, майнинг.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17131a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d1a1f;--mut:#6c6670;--acc:#cf4526;--row:#eff0f2;--ok:#14705f;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#17131a;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body{font:500 15px/1.4 "Golos Text",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;container:app/size;width:100%;height:100%}
+#app.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+[hidden]{display:none!important}svg{display:block}.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.un{font-family:Unbounded,"Arial Black",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+</style></head><body>
+<main id="app">
+<canvas id="c" aria-label="Трёхмерный участок"></canvas>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px #0009}
+#hud button{pointer-events:auto}
+#st{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));display:flex;gap:6px;align-items:center}
+.pill{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 9px;border-radius:17px;background:#17131a99;font-weight:700;font-variant-numeric:tabular-nums}.pill .i{width:19px;height:19px}
+#en{position:relative;overflow:hidden;min-width:104px}#en i{position:absolute;inset:0;transform-origin:0 0;background:#2aa58c;opacity:.75}#en>*:not(i){position:relative}#en.low i{background:#d2492a}
+#fu{height:6px;width:104px;border-radius:3px;background:#17131a99;overflow:hidden;position:absolute;right:0;top:38px}#fu i{display:block;height:100%;background:#7cc8ff;transform-origin:0 0}
+#goal{position:absolute;right:calc(112px + var(--sr));top:calc(10px + var(--st));max-width:38cqw}#goal b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#garr{width:16px;height:16px;flex:none;fill:#ffd27a}
+#tr{position:absolute;right:calc(12px + var(--sr));top:calc(6px + var(--st));display:flex}#tr button{width:46px;height:44px;display:grid;place-items:center;filter:drop-shadow(0 1px 2px #000a)}
+#ch{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;border:2px solid #fffb;transition:transform .12s,border-color .12s;box-shadow:0 0 3px #0008}#ch::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}#ch.far{opacity:.35}#ch.hit{transform:scale(1.7);border-color:#ffd27a}
+#lab{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);padding:4px 11px;border-radius:8px;background:#17131ab8;font-weight:600;font-size:14px;white-space:nowrap}
+#joy{position:absolute;left:calc(28px + var(--sl));bottom:calc(22px + var(--sb));width:116px;height:116px;border-radius:50%;background:#fff2;border:2px solid #fff6}#joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#ffffffa8;box-shadow:0 2px 8px #0005}
+#btn{--b:var(--bs,1)}#btn .b{position:absolute;display:grid;place-items:center;border-radius:50%;background:#17131a8c;border:2px solid #fff7;width:calc(60px*var(--b));height:calc(60px*var(--b))}#btn .b .i{width:calc(28px*var(--b));height:calc(28px*var(--b))}#btn .b.on{background:#fff;color:var(--ink);text-shadow:none}
+#bA{right:calc(18px + var(--sr));bottom:calc(16px + var(--sb));width:calc(116px*var(--b))!important;height:calc(116px*var(--b))!important;background:#cf4526e6!important;border-color:#fff!important}#bA .i{width:calc(54px*var(--b))!important;height:calc(54px*var(--b))!important}#bA::before{content:"";position:absolute;inset:-16px;border-radius:50%}#bA.on{transform:scale(.95);color:#fff!important}#bA.take{background:#14705ff2!important;color:#fff!important}
+#bJ{width:calc(74px*var(--b))!important;height:calc(74px*var(--b))!important;right:calc(24px + 152px*var(--b) + var(--sr));bottom:calc(16px + var(--sb))}#bJ::before{content:"";position:absolute;inset:-7px;border-radius:50%}
+#bL{right:calc(18px + var(--sr));bottom:calc(22px + 158px*var(--b) + var(--sb))}#bS{right:calc(42px + 60px*var(--b) + var(--sr));bottom:calc(22px + 158px*var(--b) + var(--sb))}
+.b em{position:absolute;right:-6px;top:-4px;min-width:21px;height:21px;border-radius:11px;background:#fff;color:var(--ink);font:700 13px/21px "Golos Text",sans-serif;text-align:center;text-shadow:none;padding:0 5px}.b.off{opacity:.5}#btn.dg #bS,#btn.dg #bL{opacity:.28}#wj{position:absolute;bottom:7px;display:flex;gap:3px}#wj i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25}#wj i.on{opacity:1}#bJ .i{margin-top:-8px}
+#use{position:absolute;left:50%;bottom:calc(22px + var(--sb));transform:translateX(-50%);height:50px;padding:0 24px;border-radius:14px;background:#fff;color:var(--ink);font-weight:700;font-size:17px;text-shadow:none;display:flex;align-items:center;gap:9px;box-shadow:0 6px 20px #0007}
+#toast{position:absolute;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%);padding:7px 15px;border-radius:10px;background:#17131ad9;font-weight:600;max-width:56cqw;text-align:center;transition:opacity .25s;pointer-events:none}
+#pn{position:absolute;left:calc(18px + var(--sl));top:calc(52px + var(--st));display:flex;flex-direction:column;gap:4px;pointer-events:none}#pn div{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000c;animation:pn 2.6s both}#pn i{width:11px;height:11px;border-radius:3px;transform:rotate(45deg)}@keyframes pn{0%{opacity:0;transform:translateX(-14px)}10%,80%{opacity:1;transform:none}to{opacity:0}}
+#big{position:absolute;left:0;right:0;top:21cqh;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000b;animation:bg 3.8s both}#big b{display:block;font:700 clamp(24px,7.4cqh,44px)/1.1 Unbounded,"Arial Black",sans-serif}#big span{font-size:17px;font-weight:600}@keyframes bg{0%{opacity:0;transform:translateY(12px)}12%,78%{opacity:1;transform:none}to{opacity:0}}
+</style>
+<div id="hud" hidden>
+ 
+ <div id="st"><div class="pill" title="Глубина"><svg class="i"><use href="#dn"/></svg><span id="dep">0 м</span></div><div class="pill" title="Монеты"><svg class="i"><use href="#coin"/></svg><span id="hm">0</span></div><div class="pill" title="Рюкзак"><svg class="i"><use href="#bag"/></svg><span id="hb">0/8</span></div><div class="pill" id="en" title="Заряд"><i></i><svg class="i"><use href="#bolt"/></svg><span id="he">100</span><div id="fu" hidden><i></i></div></div></div>
+ <div id="goal" class="pill"><svg id="garr" viewBox="0 0 16 16"><path d="M8 1l6 13-6-3-6 3z"/></svg><b id="gt"></b></div>
+ <div id="tr"><button id="bM" aria-label="Звук"><svg class="i"><use href="#snd"/></svg></button><button id="bP" aria-label="Пауза"><svg class="i"><use href="#pause"/></svg></button></div>
+ <div id="ch"></div><div id="lab" hidden></div>
+ <div id="joy"><i></i></div>
+ <div id="btn"><button class="b" id="bL" aria-label="Поставить лампу"><svg class="i"><use href="#lamp"/></svg><em id="nl">3</em></button><button class="b" id="bS" aria-label="Сканер"><svg class="i"><use href="#scan"/></svg></button><button class="b" id="bJ" aria-label="Прыжок и джетпак"><svg class="i"><use href="#up"/></svg><span id="wj"><i></i><i></i><i></i></span></button><button class="b" id="bA" aria-label="Копать или взять"><svg class="i"><use id="aI" href="#dig"/></svg></button></div>
+ <button id="use" hidden></button><div id="pn"></div>
+</div>
+<div id="bigw"></div><div id="toast" style="opacity:0"></div>
+
+<style>
+#cine{position:absolute;inset:0;pointer-events:none}#cine .bar{position:absolute;left:0;right:0;height:11cqh;background:#0b090d}#cine .bar:first-child{top:0}#cine .bar:nth-child(2){bottom:0}
+#cap{position:absolute;left:8cqw;right:8cqw;bottom:15cqh;text-align:center;font:700 clamp(19px,5.6cqh,38px)/1.25 Unbounded,"Arial Black",sans-serif;text-shadow:0 2px 18px #000d,0 0 3px #0008;text-wrap:balance}#cap span{display:inline-block;animation:cp .7s cubic-bezier(.2,.7,.2,1) both}@keyframes cp{from{opacity:0;transform:translateY(16px)}}
+#skip{position:absolute;right:calc(16px + var(--sr));bottom:1.2cqh;height:max(8.6cqh,44px);padding:0 14px;pointer-events:auto;font-weight:600;opacity:.85}
+#ident{position:absolute;inset:0;cursor:pointer;color:#d9dbde}#ident b{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font:700 clamp(13px,3.9cqh,30px)/1 "Golos Text",system-ui,sans-serif;letter-spacing:.34em}#igm{margin-right:-.34em}
+#fd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s;z-index:9}
+</style>
+<div id="cine" hidden><div class="bar"></div><div class="bar"></div><div id="cap"></div><button id="skip">Пропустить</button></div>
+<div id="ident" role="img" aria-label="by PVRVDISE game" hidden><b id="iby">BY</b><b id="igm">GAME</b></div><div id="fd"></div>
+
+<style>
+#menu{position:absolute;inset:0;display:flex;align-items:center;padding:0 calc(5cqw + var(--sr)) 0 calc(6cqw + var(--sl));background:linear-gradient(90deg,#17101acc 0,#17101a88 34%,#17101a00 62%)}
+#menu .in{display:flex;gap:clamp(14px,2.6cqw,30px);align-items:stretch}
+#menu h1{margin:0;font:900 clamp(46px,17.5cqh,104px)/.95 Unbounded,"Arial Black",sans-serif;letter-spacing:-.02em;text-shadow:0 6px 26px #0007}
+#menu p{margin:6px 0 clamp(10px,4cqh,26px);font-size:clamp(15px,4.2cqh,20px);font-weight:600;text-shadow:0 1px 6px #0009}
+.go{display:block;height:clamp(50px,14cqh,64px);min-width:min(300px,60cqw);padding:0 28px;border-radius:15px;background:var(--acc);font-weight:700;font-size:20px;color:#fff;box-shadow:0 5px 0 #8c2a14,0 14px 30px #0006}.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8c2a14}
+#menu .ln{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px}#menu .ln button{height:44px;font-weight:600;text-shadow:0 1px 5px #000b;border-bottom:2px solid #fff0}
+#sig{position:absolute;right:calc(20px + var(--sr));bottom:calc(14px + var(--sb));display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;filter:drop-shadow(0 1px 4px #000a)}#sig svg{height:14px;width:auto}
+#boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;background:#000;text-align:center;gap:24px;color:#a9adb3;font-weight:500;transition:opacity .28s}
+#pb{width:clamp(58px,21cqh,104px);position:relative}#pb svg{width:100%;height:auto;overflow:visible}#pb i{position:absolute;inset:auto 0 0;height:0;overflow:hidden;color:#eef0f2;transition:height .35s}#pb i svg{position:absolute;left:0;bottom:0}
+#bt{min-height:22px;font-size:16px}#boot.rdy{cursor:pointer}#boot.rdy #bt{animation:nz 1.3s ease-in-out infinite alternate}@keyframes nz{to{opacity:.35}}#boot.go{opacity:0}#start{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<section id="menu" hidden><div class="in"><div><h1>КЕРН</h1><p>Участок деда. Шестьдесят метров вниз.</p><button class="go" id="play">Играть</button><div class="ln"><button data-m="trailer">Трейлер</button><button data-m="help">Как играть</button><button data-m="set">Настройки</button></div></div></div><div id="sig" role="img" aria-label="by PVRVDISE">by <span id="sgw"></span></div></section>
+
+<style>
+#sheet{position:absolute;inset:0;display:grid;place-items:center;background:#17131a80;padding:calc(8px + var(--st)) calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl))}
+.pan{background:#241813;color:#fff1dc;border-radius:18px;width:min(100%,920px);max-height:100%;height:min(100%,560px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #000a}.pan.sm{height:auto;width:min(100%,560px)}
+.pan header{display:flex;align-items:center;gap:12px;padding:9px 10px 9px 18px;border-bottom:1px solid #ffffff1c}.pan h2{margin:0;font:700 20px/1.1 Unbounded,"Arial Black",sans-serif;flex:1}.pan .x{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#ffffff17}
+.mon{display:flex;align-items:center;gap:6px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}.mon .i{width:20px;height:20px;color:#ffc65c}
+.act{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:13px;background:var(--acc);color:#fff;font-weight:700;font-size:17px;margin-bottom:8px}.act.g{background:var(--ok)}.act:disabled{background:#e6e7ea;color:#77717c;cursor:default}
+.scr{overflow-y:auto;touch-action:pan-x pan-y;padding:14px 18px 18px;flex:1;min-height:0}.vg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.vg>div{background:#ffffff12;border-radius:12px;padding:9px;font-size:13.5px;line-height:1.25;min-height:74px}.vg b{display:block}.vg .no{opacity:.45}.vg img{display:block;width:62px;height:62px;margin:-4px auto 2px}.vg .no img,.fd.no img{filter:grayscale(1) brightness(.5)}
+.scr h3{margin:14px 0 8px;font-size:16px}.scr h3:first-child{margin-top:0}.scr p{margin:0 0 10px;max-width:62ch}.fd{border-bottom:1px solid #ffffff1c;padding:8px 0;display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center}.fd img{width:58px;height:58px}.fd small{color:#cdb9a3;font-size:14px}
+.btns{display:grid;gap:8px;padding:14px 18px 18px;overflow-y:auto}.btns .act{margin:0}.act.w{background:#ffffff17;color:#fff1dc}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 46%;align-items:center;min-height:48px;font-weight:600}input[type=range]{width:100%;height:44px;accent-color:var(--acc);touch-action:none}
+@container app (max-width:640px){.vg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container app (max-width:900px){#goal{max-width:60cqw;top:calc(50px + var(--st));right:calc(12px + var(--sr))}}
+</style>
+<style>
+#shp{position:absolute;inset:0;color:#fff1dc;display:grid;grid-template:56px minmax(0,1fr) auto/minmax(0,1fr) clamp(268px,42cqw,410px);padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(180deg,#120a07d9 0,#120a0700 80px)}
+#shp .top{grid-column:1/-1;position:relative;z-index:1;display:flex;align-items:center;gap:2px;padding:0 6px 0 8px}
+.tab{position:relative;height:50px;padding:0 13px;font:700 clamp(13px,1.9cqw,16px)/50px Unbounded,"Arial Black",sans-serif;opacity:.6;white-space:nowrap}.tab.on{opacity:1}.tab.on::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:4px;border-radius:2px;background:#ff7a4d}
+.tab em{position:absolute;right:-3px;top:5px;min-width:19px;height:19px;border-radius:10px;background:#ffc65c;color:#241813;font:700 13px/19px "Golos Text",sans-serif;text-align:center;padding:0 4px}
+#shp .sp{flex:1}#shp .x{width:46px;height:46px;display:grid;place-items:center}#shp .mon{font-size:20px;padding:0 6px}
+#chg{height:40px;padding:0 13px 0 9px;border-radius:12px;background:#1b7d6a;font-weight:700;display:flex;gap:5px;align-items:center;margin-right:4px;white-space:nowrap}#chg:disabled{background:#ffffff1c;color:#d9c8b4}#chg .i{width:19px;height:19px}
+#stage{grid-column:1;grid-row:2;touch-action:none;cursor:grab}
+#info{grid-column:2;grid-row:2/4;margin-top:-56px;padding:62px 14px 12px 30px;background:linear-gradient(90deg,#120a0700,#120a07e8 26px);display:flex;flex-direction:column;min-height:0}#info .bd{flex:1;min-height:0;overflow-y:auto;touch-action:pan-x pan-y;scrollbar-width:none}
+#info h2{margin:0;font:700 clamp(18px,5.6cqh,26px)/1.12 Unbounded,"Arial Black",sans-serif;text-wrap:balance}#info p{margin:4px 0 9px;color:#e2cfb8;font-size:14.5px;line-height:1.3}
+.sr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;line-height:1;margin-bottom:9px;font-weight:600}.sr b{font-variant-numeric:tabular-nums;min-width:46px;text-align:right}.sr>i{height:9px;border-radius:5px;background:#ffffff20;position:relative;overflow:hidden;display:block}.sr u{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#ff7a4d;transition:width .5s cubic-bezier(.2,.8,.2,1)}.sr u+u{background:#fff1dc}
+.lys{display:flex;flex-wrap:wrap;gap:5px}.lys span{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 8px 3px 6px;border-radius:8px;background:#ffffff17}.lys span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}.lys .n{opacity:.35;text-decoration:line-through}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font:700 clamp(21px,7.4cqh,34px)/1.1 Unbounded,"Arial Black",sans-serif;margin:4px 0 10px}.big s{text-decoration:none;opacity:.5;font-size:.68em}
+.pip{display:flex;gap:4px}.pip i{height:8px;flex:1;max-width:34px;border-radius:4px;background:#ffffff24}.pip i.on{background:#fff1dc}.pip i.nx{background:#ff7a4d;animation:nx 1.1s ease-in-out infinite alternate}@keyframes nx{to{opacity:.4}}
+.buy{position:relative;overflow:hidden;flex:none;width:100%;height:clamp(52px,15cqh,64px);border-radius:15px;background:#e2532f;font-weight:700;font-size:18px;box-shadow:inset 0 -5px 0 #9c2f16,0 8px 22px #0007;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;padding-bottom:4px}.buy:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -2px 0 #9c2f16}.buy:disabled{background:#4b382e;box-shadow:none;color:#ecdac3;padding:0;cursor:default}.buy>i{position:absolute;left:0;top:0;bottom:0;background:#8a4a33}.buy>span{position:relative;display:flex;gap:7px;align-items:center}.buy .i{width:21px;height:21px;color:#ffd685}
+.two{display:flex;gap:8px;margin-top:8px}.two button{flex:1;height:46px;border-radius:12px;background:#ffffff1f;font-weight:700;font-size:15px}
+.str{grid-column:1;grid-row:3;display:flex;gap:8px;overflow-x:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;padding:4px 30px 12px 14px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),#0000)}.str::-webkit-scrollbar,#info .bd::-webkit-scrollbar{display:none}
+.tc{flex:none;position:relative;width:78px;height:88px;border-radius:15px;background:#2b1c15d9;border:2px solid #ffffff1f;font-weight:700;font-size:13.5px;line-height:1;font-variant-numeric:tabular-nums}.tc img{display:block;width:62px;height:62px;margin:1px auto 0;pointer-events:none}.tc.sel{border-color:#fff1dc;background:#5a3626e6}.tc.can{border-color:#ffc65c}.tc.can.sel{border-color:#fff1dc}.tc.lock img{filter:brightness(0) opacity(.5)}.tc.own{color:#a9dccb}.tc .c{color:#ffd685}
+.flash{animation:fl .5s}@keyframes fl{0%{background-color:#ffd68588}}
+@container app (max-width:700px){.tab{padding:0 9px}#chg span{display:none}#chg{padding:0 9px}}
+#toast{z-index:6}#app:has(#shp:not([hidden])) #toast{bottom:auto;top:66px;left:30cqw}
+</style>
+<section id="shp" hidden></section>
+<div id="sheet" hidden></div>
+<div id="boot"><div id="pb"><svg viewBox="-100 -100 200 200" fill="#24262a" aria-hidden="true"><path d="M-100-100L-26 100L26 100L34.200 77.800L-42-100ZM2.600-8.500L37.400 73.500L100-100L42-100Z"/><circle cx="0" cy="-80" r="23.500"/></svg><i><svg viewBox="-100 -100 200 200" fill="currentColor" aria-hidden="true"><path d="M-100-100L-26 100L26 100L34.200 77.800L-42-100ZM2.600-8.500L37.400 73.500L100-100L42-100Z"/><circle cx="0" cy="-80" r="23.500"/></svg></i></div><div id="bt">Загрузка</div><button id="start" aria-label="Начать" hidden></button></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 5-4 5-4-5z"/></symbol><symbol id="bag" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0v11H6zM9 6V4h6v2M6 14h12M10 14v3h4v-3"/></symbol><symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></symbol><symbol id="snd" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/></symbol><symbol id="mut" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></symbol><symbol id="dn" viewBox="0 0 24 24"><path d="M4 4h16M12 8v12M7 15l5 5 5-5"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="lamp" viewBox="0 0 24 24"><path d="M9 6h6l2 4v8H7v-8zM6 21h12M9 6a3 3 0 016 0M12 11v4"/></symbol><symbol id="scan" viewBox="0 0 24 24"><path d="M12 9l3 3-3 3-3-3zM6.5 7.5a7 7 0 000 9M17.5 7.5a7 7 0 010 9M3.5 5a11 11 0 000 14M20.5 5a11 11 0 010 14"/></symbol><symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="dig" viewBox="0 0 24 24"><path d="M14 10L20 4M17.5 3.5l3 3M5 13l6 6-2 1.500a6 6 0 01-6-6zM8 16l6-6"/></symbol><symbol id="pick" viewBox="0 0 24 24"><path d="M12 7L4 20M3 9C8 3 15 3 21 10"/></symbol><symbol id="drl" viewBox="0 0 24 24"><path d="M4 6h9v8H4zM13 8h4v4h-4M17 10h5M6 14v6h4v-6"/></symbol>
+<symbol id="hand" viewBox="0 0 24 24"><path d="M7 12V6a1.500 1.500 0 013 0v5M10 10V4.500a1.500 1.500 0 013 0V10M13 10V5.500a1.500 1.500 0 013 0V12M16 9a1.500 1.500 0 013 0v5a7 7 0 01-7 7c-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 012.500-1.500L7.500 14"/></symbol><symbol id="shop" viewBox="0 0 24 24"><path d="M4 10v10h16V10M2 10l3-6h14l3 6zM9 20v-6h6v6"/></symbol><symbol id="star" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11M12 10l2.500 3-2.500 3-2.500-3z"/></symbol>
+</defs></svg>
+</main>
+<script>
+'use strict';
