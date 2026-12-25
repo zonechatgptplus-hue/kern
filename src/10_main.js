@@ -18,7 +18,7 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
  if(!gl){$('bt').textContent='Этот браузер не умеет WebGL 2. Обнови его или открой игру в Chrome или Safari';$('pb').hidden=true;return}
  try{layout();await bar(6);await telegram();shaders();initGL();await bar(22);
   try{await Promise.race([document.fonts?.load('900 90px Unbounded','МАСТЕРСКАЯ'),new Promise(r=>setTimeout(r,window.KERN_TEST?1:1800))])}catch(e){}
-  const loc=hot?.s?hot:SAVE.readLocal();setSite(loc?.s?.site===2?2:1);loadWorldLite();await bar(48);buildMeshes();if(SITE===2)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
+  const loc=hot?.s?hot:SAVE.readLocal();setSite(SITES[loc?.s?.site]?loc.s.site:1);loadWorldLite();await bar(48);buildMeshes();if(SITE>1)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
   const seenTr=trSeen();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
   // первый в жизни ролик идёт целиком. Если игру закрыли на середине, в следующий раз он покажется снова, но уже с кнопкой «Пропустить»
   const go=()=>{if(S.digs||seenTr==='1')return toMenu();trSeen('0');try{trailer(seenTr==null)}catch(e){console.error(e);CN?endCine(true):toMenu()}};

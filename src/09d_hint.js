@@ -81,16 +81,17 @@ vec3 deep(vec3 C,vec3 D){float dn=exp(min(C.y,0.)*.052);vec3 c=mix(vec3(.0010,.0
  float a=atan(D.z,D.x);float sh=texture(uN,vec2(a*.55+.1,.3+uTime*.002)).r*texture(uN,vec2(a*1.7,.7)).r;c+=vec3(.05,.26,.32)*pow(sh*2.,3.)*smoothstep(-.75,.5,D.y)*dn*.30;
  vec3 q=uHt-C;float al=max(dot(q,D),0.),b=length(q-D*al);c+=uHc*uPls*(exp(-b*.13)*.30+exp(-b*.045)*.035)*exp(-length(q)*.010);return c;}
 `;
-let PIT,PIB_,PIM,PIO,PIS;
-function hintProgs(){const FS=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
-PIT=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uN;
+const FS_=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`,PIT_S=`in vec2 vU;out vec4 o;uniform sampler2D uN;
 vec2 h2(vec2 p,float m){p=mod(p,m);vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)+m*.013);q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vor(vec2 x,float m){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=8.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(i,j),r=g+h2(n+g,m)-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}md=8.;for(int j=-2;j<3;j++)for(int i=-2;i<3;i++){vec2 g=mg+vec2(i,j),r=g+h2(n+g,m)-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return md;}
 void main(){vec4 a=texture(uN,vU),b=texture(uN,vU*3.);vec2 w=(vec2(a.r,texture(uN,vU+.37).r)-.5)*.10+(vec2(b.r,texture(uN,vU*3.+.21).r)-.5)*.022;
  float A=vor((vU+w)*4.,4.)/4.,B=vor((vU+w*1.3+.5)*7.,7.)/7.,F=vor((vU+w*.8)*19.,19.)/19.;float m1=smoothstep(.52,.40,texture(uN,vU*2.+.1).r),m2=smoothstep(.56,.42,texture(uN,vU*2.+.6).r);
  float R=min(A,B+m1*.05);
  float bb=0.;for(int k=0;k<2;k++){float m=k==0?17.:34.;vec2 x=vU*m+float(k)*.5,n=floor(x),f=fract(x);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(i,j),h=h2(n+g,m),h1=h2(n+g+7.,m);float r=(.10+.34*h1.x*h1.x)*step(.45,h1.y+.5*(texture(uN,(n+g)/m).r-.5)*2.);float d=length(g+h-f);bb=max(bb,r>.11?.5+(r-d)*1.1:0.);}}
- o=vec4(clamp(R*14.,0.,1.),clamp((F+m2*.03)*32.,0.,1.),clamp(bb,0.,1.),a.r*.5+b.r*.3+texture(uN,vU*8.).r*.2);}`);
+ o=vec4(clamp(R*14.,0.,1.),clamp((F+m2*.03)*32.,0.,1.),clamp(bb,0.,1.),a.r*.5+b.r*.3+texture(uN,vU*8.).r*.2);}`;
+let PIT,PIB_,PIM,PIO,PIS;
+function hintProgs(){const FS=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
+PIT=prog(FS_,PIT_S);
 PIB_=prog(FS,`in vec2 vU;out vec4 o;uniform mat4 uCW;uniform vec2 uTan;${ICL}
 void main(){vec3 D=normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.)),C=uCam;
  if(C.y<0.){vec3 c=deep(C,D);if(D.y>.02){float t=-C.y/D.y;vec2 u=(C+D*t).xz;vec4 q=texture(uI,u*.05);c+=vec3(.10,.42,.48)*(.10+.5*pow(1.-q.r,5.)+.25*q.a*q.a)*exp(-t*.075)*smoothstep(.02,.3,D.y)*(1.+uAur*.5);}o=vec4(c,1./(1.+.1*60.));return;}
@@ -145,7 +146,7 @@ void main(){vec2 p=(vU-.5)*vec2(uAsp,1.);float a=0.;vec3 c=vec3(.50,.60,.70);
  k*=(.13+.50*s1)*step(.001,uStm);vec3 q=c*a+vec3(.72,.82,.92)*k*(1.-a)+vec3(.62,.80,.90)*uFl;o=vec4(q,clamp(a+k*.7+uFl*.8,0.,1.));}`)}
 // ── модели ледяной сцены ──
 const HTW=mmm(mT(0,-.4,0),mRz(-.055),mRx(.03)),HTH=23;// вышка чуть просела
-function derrickGeo(){const g=new Geo(),R=rngOf(12),st=hex('#8f979d'),rd=hex('#a5301d'),dk=hex('#2a2f34');g.push(HTW);
+function derrickGeo(o){const g=new Geo(),R=rngOf(12),st=hex('#8f979d'),rd=hex('#a5301d'),dk=hex('#2a2f34');g.push(HTW);
  const r=t=>lerp(2.55,.62,Math.pow(t,.92)),LV=9,y=i=>HTH*i/LV,cn=[[-1,-1],[1,-1],[1,1],[-1,1]];
  for(const[a,b]of cn)for(let i=0;i<LV;i++)g.cyl([a*r(i/LV),y(i),b*r(i/LV)],[a*r((i+1)/LV),y(i+1),b*r((i+1)/LV)],.115-.05*i/LV,.110-.05*i/LV,8,i%3===2?rd:st,M.metal,false);
  for(let i=0;i<LV;i++)for(let q=0;q<4;q++){const[a,b]=cn[q],[c,d]=cn[(q+1)%4],r0=r(i/LV),r1=r((i+1)/LV),k=i%3===2?rd:st;if(i===0&&q===2)continue;g.cyl([a*r0,y(i),b*r0],[c*r1,y(i+1),d*r1],.042,.042,6,k,M.metal,false);if(!(i===4&&q===1))g.cyl([c*r0,y(i),d*r0],[a*r1,y(i+1),b*r1],.042,.042,6,k,M.metal,false);g.cyl([a*r1,y(i+1),b*r1],[c*r1,y(i+1),d*r1],.052,.052,6,k,M.metal,false)}
@@ -160,7 +161,7 @@ function derrickGeo(){const g=new Geo(),R=rngOf(12),st=hex('#8f979d'),rd=hex('#a
  g.cyl([0,8.0,0],[0,-1.5,0],.155,.155,12,mul(st,.8),M.metal);for(let i=0;i<4;i++)g.cyl([0,1.4+i*1.9,0],[0,1.75+i*1.9,0],.21,.21,12,mul(st,.6),M.metal);
  // растяжки
  for(const[a,b]of[[13,10],[-14,8],[-12,-12],[12,-13]])g.cyl([Math.sign(a)*.7,HTH*.86,Math.sign(b)*.7],[a,.3,b],.022,.022,4,dk,M.metal,false);g.pop();
- // бытовка и бочки, наполовину в снегу
+ if(o)return g;// бытовка и бочки, наполовину в снегу
  boxCar(g,-8.6,-.55,-5.4,.34,CO.w);g.push(mT(-8.6,-.55,-5.4));g.pop();for(const[x,z,t]of[[4.6,-3.7,0],[5.4,-3.2,.1],[4.9,-2.8,1.45]])g.push(mmm(mT(x,.1,z),mRx(t))).cyl([0,-.4,0],[0,.55,0],.30,.30,16,t>1?rd:CO.w,M.metal).pop();return g}
 function lampGeo(){const g=new Geo();g.blob([0,0,0],.22,2,1,()=>[1,.10,.04],M.glow,0);return g}
 function driftGeo(){const g=new Geo(),R=rngOf(5),w=[.60,.68,.78];const put_=(x,z,r,h,a)=>{const n=26,m=9,k=g.n,hh=(u,v)=>h*Math.pow(Math.max(0,1-u*u-v*v),1.5)*(.75+.5*vn(x+u*2.2,z+v*2.2,3)),P_=(u,v)=>{const p=[u*r*1.7,hh(u,v)-.03,v*r],c=Math.cos(a),s=Math.sin(a);return[x+p[0]*c+p[2]*s,p[1],z-p[0]*s+p[2]*c]};for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const t=i/n*TAU,q=j/m,u=Math.cos(t)*q,v=Math.sin(t)*q,e=.03,p=P_(u,v),nn=cross(sub(P_(u,v+e),P_(u,v-e)),sub(P_(u+e,v),P_(u-e,v)));g.vt(p,nn[1]<0?mul(nn,-1):nn,w,M.matte)}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a0=k+j*(n+1)+i,b=a0+n+1;g.i.push(a0,b,b+1,a0,b+1,a0+1)}};
@@ -180,7 +181,7 @@ function heart3Geo(){const g=new Geo(),R=rngOf(33),c=[1,1,1],m=17,ray=(d,r,h,tw)
 function needHint(){if(HN)return;const m=(f,n)=>mesh(f,n);hintProgs();HN={tx:hmTex(),map:m(hmGeo(0)),pr:m(propGeo()),nd:m(needleGeo()),dr:m(derrickGeo()),rl:m(lampGeo()),sn:m(driftGeo()),rg:m(ridgeGeo()),pi:m(pipeGeo()),pl:m(pipeLampGeo()),h3:m(heart3Geo())};
  // лист дрожит на ветру, поэтому его вершины обновляются каждый кадр
  gl.bindVertexArray(HN.map.va);HN.mvb=gl.getVertexAttrib(0,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);gl.bindVertexArray(null);
- const n=1024,t=HN.ice=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,n,n);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,n,n);gl.disable(gl.DEPTH_TEST);gl.useProgram(PIT.p);setU(PIT,{uN:TN});gl.bindVertexArray(vEmpty);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4)}
+ HN.ice=iceMake(PIT,1024)}
 function freeHint(){if(!HN)return;const h=HN;HN=null;for(const k in h)if(h[k]?.va){gl.deleteVertexArray(h[k].va);gl.deleteBuffer(h[k].nb)}gl.deleteTexture(h.tx);gl.deleteTexture(h.ice);for(const p of[PIT,PIB_,PIM,PIO,PIS])gl.deleteProgram(p.p);view.ice=view.map=null}
 // карта рисуется обычным шейдером предметов: тот же свет, что у вездехода
 function hmDraw(){const J=jMat(),t=view.map.t,g=hmGeo(t);gl.bindBuffer(gl.ARRAY_BUFFER,HN.mvb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(g.v));HN.map.n=HN.pr.n=HN.nd.n=0;push(HN.map,J,1,1,1,1);push(HN.pr,J,1,1,1,1);push(HN.nd,mmm(J,mT(...hmP(...HCP,.0132)),mRy(view.map.a)),1,1,1,1);setU(PO,{uSg:HN.tx});draw(HN.map);setU(PO,{uSg:SIGN});draw(HN.pr);draw(HN.nd)}

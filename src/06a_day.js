@@ -12,13 +12,13 @@ const TOD0=.6472,DAY={y:.483,lum:1,nt:0,dir:SUN.slice(),snow:0,fall:0};
 const DU=norm([0,.88,.475]),DS=dot(SUN,DU),DE=norm(sub(mul(DU,DS),SUN)),DA0=Math.PI-Math.asin(DS);
 const sunAt=t=>{const a=DA0+(t-TOD0)*TAU;return add(mul(DE,Math.cos(a)),mul(DU,Math.sin(a)))};
 const isNight=()=>S&&sunAt(S.tod)[1]<-.03;
-function stepDay(dt){S.tod+=dt*.5/(sunAt(S.tod)[1]>0?900:480);if(S.tod>=1){S.tod-=1;S.days++}}
+function stepDay(dt){S.tod+=dt*.5/(sunAt(S.tod)[1]>0?SITE===3?600:900:SITE===3?720:480);if(S.tod>=1){S.tod-=1;S.days++}}
 const winter=()=>window.KERN_SNOW??[11,0,1].includes(new Date().getMonth());
 function dayU(){const tr=mode==='trailer'&&CN?CN.list[CN.i]:null,pure=mode==='trailer'&&!CN?.wx,t=PH.on&&PH.tod!=null?PH.tod:tr?tr.tod??TOD0:S?S.tod:TOD0,s=sunAt(t),y=s[1];let i=0;while(i<KF.length-2&&y>KF[i+1].y)i++;const a=KF[i],b=KF[i+1],k=clamp((y-a.y)/(b.y-a.y)),q={};for(const n of['sun','sky','gnd','hz','md','zn','gl','ca','cb','dk','fog'])q[n]=mix3(a[n],b[n],k);DAY.nt=lerp(a.nt,b.nt,k);DAY.lum=lerp(a.lum,b.lum,k);DAY.y=y;
  // ночью светит луна, она всегда напротив солнца. Пока оба у горизонта, прямого света почти нет
  const mn=y<-.02;q.sun=mul(q.sun,mn?sstep(.02,.24,-y):sstep(-.02,.08,y));DAY.dir=mn?mul(s,-1):s;
  const sn=SITE===1&&!pure&&winter()?1:0;DAY.snow=sn*.27;if(tr?.snow!=null)DAY.snow=tr.snow;DAY.fall=sn&&S?sstep(-.45,.35,Math.sin(S.t*.0131+1.1)):0;const f=DAY.fall;q.sun=mul(q.sun,1-.42*f);if(sn){q.gnd=mix3(q.gnd,q.sky,.16);q.fog=mix3(q.fog,mul(q.sky,.82),.55*f);for(const n of['cb','gl'])q[n]=mul(mix3(q[n],mul(q.sky,1.25),.55*f),1-.30*f);q.hz=mix3(q.hz,mul(q.sky,.98),.45*f)}
- if(SITE===2){q.hz=[q.hz[0]*1.12,q.hz[1]*.94,q.hz[2]*.80];q.md=[q.md[0]*1.08,q.md[1],q.md[2]*.92];q.fog=[q.fog[0]*.98,q.fog[1]*.76,q.fog[2]*.60];q.sun=mul(q.sun,.86);q.cb=mul(q.cb,.80);q.dk=mul(q.dk,.8);q.gnd=[q.gnd[0]*1.35,q.gnd[1]*1.0,q.gnd[2]*.8]}
+ if(SITE===3)polar(q);if(SITE===2){q.hz=[q.hz[0]*1.12,q.hz[1]*.94,q.hz[2]*.80];q.md=[q.md[0]*1.08,q.md[1],q.md[2]*.92];q.fog=[q.fog[0]*.98,q.fog[1]*.76,q.fog[2]*.60];q.sun=mul(q.sun,.86);q.cb=mul(q.cb,.80);q.dk=mul(q.dk,.8);q.gnd=[q.gnd[0]*1.35,q.gnd[1]*1.0,q.gnd[2]*.8]}
  q.cv=.50*f+.10*sn;q.mn=mul(s,-1);DAY.q=q;return q}
 // свет в глубине ямы зависит и от часа: P.lit вместо прежнего P.sky там, где речь о яркости
 const litK=()=>skyS*DAY.lum;

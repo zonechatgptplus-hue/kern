@@ -1,22 +1,22 @@
 // ───────── динамит ─────────
 // цена растёт вместе с инструментом: заряд становится сильнее. Меньше трети ценности камней, что вскрывает взрыв, стоить не должен,
 // иначе динамит печатает деньги (расчёт: eco.js)
-const DYN_PR=[350,450,750,1500,3000,4000],dynP=()=>SITE===2?DYN2[S.t2]:DYN_PR[S.tool],DYN_MAX=3,FUSE=3.4,bombs=[],blasts=[];
+const DYN_PR=[350,450,750,1500,3000,4000],dynP=()=>SITE>1?DYN2[S.t2]:DYN_PR[S.tool],DYN_MAX=3,FUSE=3.4,bombs=[],blasts=[];
 const armed=()=>!!P.arm;
 function armDyn(){if(P.arm){P.arm=0;AU.ui();return}if(!S.dyn){say('Динамит продаётся в мастерской по '+nf(dynP()));return AU.no()}P.arm=1;P.rg=0;sw=null;saOff();AU.via('boom',()=>{AU.noise(1700,2,.18,.09);AU.tone(300,.10,.14,'triangle')});if(!S.boom)say('Красная кнопка ставит заряд, а если стена далеко, бросает. Потом отбегай',4)}
 function plantDyn(){// у стены заряд ложится под прицел, дальше его бросаешь
  const d=dirOf(P.yaw,P.pitch),far=!TG,n=far?[0,1,0]:TG.n||mul(TG.d||d,-1),p=far?add(eye(),mul(d,.55)):add(TG.p,mul(n,.05));if(far&&D(...p)>-.05)return;if(Math.max(Math.abs(p[0]),Math.abs(p[2]))>18.8||p[1]<-59.5){say('Взрывать можно только на своём участке');return AU.no()}
- S.dyn--;P.arm=0;WHP='dyn';bombs.push({p,n,t:FUSE,k:0,a:Math.random()*6,v:far?add(mul(d,7.5),[0,2.2,0]):null});AU.via('boom',()=>{AU.noise(1400,2,.25,.1);AU.noise(5200,1.4,.16,FUSE,'highpass',0,.2)});say('Горит! Отойди',2);SAVE.local()}
+ S.dyn--;P.arm=0;WHP='dyn';const big=P.big;P.big=0;bombs.push({big,p,n,t:FUSE,k:0,a:Math.random()*6,v:far?add(mul(d,7.5),[0,2.2,0]):null});AU.via('boom',()=>{AU.noise(1400,2,.25,.1);AU.noise(5200,1.4,.16,FUSE,'highpass',0,.2)});say('Горит! Отойди',2);SAVE.local()}
 // сила взрыва зависит от породы: шпур под заряд бьёт твой инструмент
 // в карьере динамит рвёт в полную силу то, что берёт твой инструмент, и вполсилы на слой глубже
-const blastL=i=>2.15*(SITE===2?i<=T2[S.t2].rch?1:i===T2[S.t2].rch+1?.52:.32:clamp(1.28*Math.sqrt(TOOLS[S.tool].pw/LAYERS[i].hard),.32,1)),blastR=dep=>blastL(lyI(Math.max(0,dep)));
+const blastL=i=>2.15*(SITE>1?i<=T2[S.t2].rch?1:i===T2[S.t2].rch+1?.52:.32:clamp(1.28*Math.sqrt(TOOLS[S.tool].pw/LAYERS[i].hard),.32,1)),blastR=dep=>blastL(lyI(Math.max(0,dep)));
 // огонь, пыль, осколки и звук взрыва
 function blastFx(c,R,L,near){blasts.push({p:c,t:0,R});const e=.45+.55*Math.max(P.sky*DAY.lum,.3),fire=(n,v,l,s,col,g)=>{for(let i=0;i<n;i++){const d=norm([rn(),rn()+.25,rn()]),u=v*(.35+Math.random());part(add(c,mul(d,R*.25)),mul(d,u),l*(.6+Math.random()*.7),s*(.7+Math.random()*.8),col,3,g,1,.5)}};
  fire(34,5,.42,.34,[3.4,1.5,.35],-.1);fire(26,9,.8,.045,[4,2.2,.6],.7);for(let i=0;i<46;i++){const d=norm([rn(),rn()+.2,rn()]);part(add(c,mul(d,R*(.3+Math.random()*.6))),mul(d,1.5+Math.random()*2.4),1.6+Math.random()*1.9,.30+Math.random()*.35,mul(mix3(L.p,[.30,.28,.27],.5),e*(.55+Math.random()*.5)),.34,-.05,0,.55)}
  for(let i=0;i<4;i++)chip(add(c,mul(norm([rn(),rn()+.4,rn()]),R*.7)),norm([rn(),1,rn()]),L.p,18,2.4);
  const q=sub(add(P.p,[0,.9,0]),c),d=near?4:len(q);AU.boom(clamp(1.5-d/30,.4,1.4));vib('boom');AU.via('boom',()=>{AU.noise(2600,.5,clamp(.9-d/24,.1,.8),.35,'lowpass',0,.6,180);for(let i=0;i<7;i++)AU.noise(700+Math.random()*1200,2,.10,.12,'bandpass',.35+Math.random()*1.1,.3)});P.shake=Math.max(P.shake,clamp(2.6-d*.13,.3,2.4));return{q,d}}
-function explode(b){const p=b.p,dep=Math.max(0,H(p[0],p[2])-p[1]),L=layerAt(dep),R=blastR(dep),c=add(p,mul(b.n,-.25*R));let got=0;
- if(R<=1.6)got=dig(...c,R,-1e9);else{got=dig(...c,1.6,-1e9);const m=R-1.35;for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,a=i*2.399,q=Math.sqrt(1-y*y);got+=dig(c[0]+Math.cos(a)*q*m,Math.max(-60,c[1]+y*m),c[2]+Math.sin(a)*q*m,1.35,-1e9)}}
+function explode(b){const p=b.p,dep=Math.max(0,H(p[0],p[2])-p[1]),L=layerAt(dep),R=blastR(dep)*(1+.08*pk('dyn'))*(b.big?1.34:1),c=add(p,mul(b.n,-.25*R));let got=0;
+ crkHit(c,R);if(R<=1.6)got=dig(...c,R,-1e9);else{got=dig(...c,1.6,-1e9);const m=R-1.35;for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,a=i*2.399,q=Math.sqrt(1-y*y);got+=dig(c[0]+Math.cos(a)*q*m,Math.max(-60,c[1]+y*m),c[2]+Math.sin(a)*q*m,1.35,-1e9)}}
  for(const q of crumbs(...c,R))dig(...q,-1e9);refreshItems(...c,R+.8);if(dep<R+.6)cutGrass(p[0],p[2],R*1.05);S.boom++;S.digs++;
  let lost=0;S.lamps=S.lamps.filter(q=>len(sub(q,c))>R+.25||(lost++,0));if(lost){S.nl+=lost}
  const{q,d}=blastFx(c,R,L);
@@ -36,7 +36,7 @@ const GEO=[{n:'Пустышка',s:'Серый кварц, и всё. Бывае
  {n:'Розовый турмалин',s:'За такими охотятся коллекционеры.',w:.12,m:11,c:[1,.14,.42],r:3},
  {n:'Звёздный сапфир',s:'Внутри будто ночное небо.',w:.055,m:27,c:[.07,.28,1],r:4},
  {n:'Чёрный опал',s:'Одна жеода из семидесяти. Дед о таком только писал.',w:.015,m:62,c:[.10,1,.72],r:5}];
-function geoIn(i){const R=rngOf(IT.seed[i]^0x5bd1e995);R();let u=R(),k=0;while(k<5&&u>GEO[k].w){u-=GEO[k].w;k++}const d=clamp(-IT.y[i],2,60);return{k,G:GEO[k],v:Math.max(3,Math.round((SITE===2?100*Math.exp(.105*d):10*Math.exp(.067*d))*GEO[k].m*(.8+.45*R())*bonus()))}}
+function geoIn(i){const R=rngOf(IT.seed[i]^0x5bd1e995);R();let u=R(),k=0;while(k<5&&u>GEO[k].w){u-=GEO[k].w;k++}const d=clamp(-IT.y[i],2,60);return{k,G:GEO[k],v:Math.max(3,Math.round((SITE>1?(SITE===3?400:100)*Math.exp(.105*d):10*Math.exp(.067*d))*GEO[k].m*(.8+.45*R())*bonus()))}}
 const loot=()=>[...S.bag,...S.stash];
 function crack(i){const g=geoIn(i);S.bag=S.bag.filter(b=>b!==i);S.stash=S.stash.filter(b=>b!==i);S.money+=g.v;S.earn+=g.v;S.geo[g.k]++;SAVE.local();checkSkins();return g}
 const geoN=()=>S.geo.reduce((a,b)=>a+b,0);
@@ -55,7 +55,7 @@ function stepDrone(dt,d){const q=P.tr||(P.tr=[]);if(d<1){q.length=0;q.push(P.p.s
 const yardN=()=>YARD.reduce((s,y)=>s+(S.yard[y.id]||0),0);
 let hideT=null;
 function yardApply(){// прячем деревья и камни там, где теперь постройки
- if(!hideT)hideT=[...ME.trees,ME.rock].map(m=>m.d.slice(0,m.n*16));[...ME.trees,ME.rock].forEach((m,j)=>{const o=hideT[j];for(let i=0;i<m.n;i++){const k=i*16,x=o[k+12],z=o[k+14];m.d[k+13]=SITE===1&&YARD.some(y=>S.yard[y.id]&&(y.f.some(f=>Math.hypot(x-f[0],z-f[1])<f[2])||y.at.some(a=>Math.hypot(x-a[0],z-a[1])<1.6)))?-300:o[k+13];if(m===ME.rock){const t=SITE===2?[1.9,.85,.55]:[1,1,1];for(let c=0;c<3;c++)m.d[k+3+c*4]=o[k+3+c*4]*t[c]}}m.dirty=true});shDirty=true}
+ if(!hideT)hideT=[...ME.trees,ME.rock].map(m=>m.d.slice(0,m.n*16));[...ME.trees,ME.rock].forEach((m,j)=>{const o=hideT[j];for(let i=0;i<m.n;i++){const k=i*16,x=o[k+12],z=o[k+14];m.d[k+13]=SITE===1&&YARD.some(y=>S.yard[y.id]&&(y.f.some(f=>Math.hypot(x-f[0],z-f[1])<f[2])||y.at.some(a=>Math.hypot(x-a[0],z-a[1])<1.6)))?-300:o[k+13];if(m===ME.rock){const t=SITE===3?[1.5,2.5,3.1]:SITE>1?[1.9,.85,.55]:[1,1,1];for(let c=0;c<3;c++)m.d[k+3+c*4]=o[k+3+c*4]*t[c]}}m.dirty=true});shDirty=true}
 const inYard=(x,z)=>SITE===1&&YARD.some(y=>S?.yard?.[y.id]&&(y.f.some(f=>Math.hypot(x-f[0],z-f[1])<f[2]*.86)||y.at.some(a=>Math.hypot(x-a[0],z-a[1])<.6)));
 const yardM=(y,a)=>mmm(mT(a[0],H(a[0],a[1]),a[1]),mRy(a[2]));
 function yardPush(){const o=[];for(const y of YARD){const l=S?.yard?.[y.id];if(!l||SITE!==1||mode==='trailer'&&!CN?.wx)continue;const m=ME.yard[y.id][l-1];m.n=0;for(const a of y.at)push(m,yardM(y,a),1,1,1,1);o.push(m)}return o}

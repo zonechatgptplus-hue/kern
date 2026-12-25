@@ -29,7 +29,7 @@ function itemGeos2(){const o=[],dk=[.09,.075,.07],dk2=[.19,.15,.13];let g=new Ge
 const rn1=R=>R()*2-1;
 let SCOL1=null,SGAIN1=null;const SCOL2=['#8ea9ff','#2f55ff','#ffb03a','#8dff1f','#ff5fc0','#ffffff','#ffc27a','#2dffe0','#4a8cff','#ff3a12','#ff7ad9'].map(hex),SGAIN2=[.62,.55,.55,.55,.85,.42,.45,.60,.45,.40,.20];
 // какие модели и миниатюры камней сейчас нужны
-function siteRes(){const s2=SITE===2;SCOL1??=SCOL.slice();SGAIN1??=SGAIN.slice();if(s2)needCh2();
+function siteRes(){siteData();if(SITE===3)return res3();const s2=SITE===2;if(TH.bst)bstSet(0);SCOL1??=SCOL.slice();SGAIN1??=SGAIN.slice();if(s2)needCh2();
  if(s2){ME.items=ME.items2;ME.sOre=ME.sOre2;TH.ore=TH.ore2||TH.ore}else if(ME.items1){ME.items=ME.items1;ME.sOre=ME.sOre1;TH.ore=TH.ore1}ME.reveal=ME.items;swap_(SCOL,s2?SCOL2:SCOL1);swap_(SGAIN,s2?SGAIN2:SGAIN1)}
 // ── термобур: копьё с раскалённым концом, сбоку бак с водой ──
 function thrGeo(){const g=new Geo(),or=hex('#b9461a'),z=.014;pistolG(g,or);
@@ -77,6 +77,6 @@ function suitGeo(){const g=new Geo(),w=hex('#cfd6da'),b=hex('#2f8fc0'),d=hex('#2
  for(const s of[-1,1]){lath(g,[s*.105,-.30,-.245],[s*.105,1,-.245],[[0,0],[.050,.004],[.075,.03],[.075,.42],[.050,.46],[.022,.47],[.022,.50],[0,.50]],s<0?b:w,M.paint,28);for(const y of[-.20,.04])lath(g,[s*.105,y,-.245],[s*.105,1,-.245],[[.0755,0],[.0795,.002],[.0795,.022],[.0755,.024]],SC.steel,M.metal,28);hose(g,[[s*.105,.20,-.245],[s*.15,.33,-.20],[s*.20,.36,-.05],[s*.19,.27,.10],sf(s*.62,.17)],.013,SC.blk)}return g}
 
 // модели второй главы собираются, когда впервые попал в карьер
-function needCh2(){if(ME.items2)return;ME.items1=ME.items;ME.sOre1=ME.sOre;TH.ore1=TH.ore;const G=itemGeos2(),mk=(g,n=2)=>{const m=mesh(g,n);m.bb=bbox(g);return m};ME.items2=G.map((g,i)=>mesh(g,i?420:500));ME.sOre2=G.map(g=>mk(g,60));TH.ore2=ME.sOre2.map((m,i)=>SNAP(m,mmm(mRx(.3),mRy(.6)),[.34,.62,.62,.50,.30,.42,.50,.34,.42,.20,.45][i]));
+function needCh2(){if(ME.items2)return;keep1();const G=itemGeos2(),mk=(g,n=2)=>{const m=mesh(g,n);m.bb=bbox(g);return m};ME.items2=G.map((g,i)=>mesh(g,i?420:500));ME.sOre2=G.map(g=>mk(g,60));TH.ore2=ME.sOre2.map((m,i)=>SNAP(m,mmm(mRx(.3),mRy(.6)),[.34,.62,.62,.50,.30,.42,.50,.34,.42,.20,.45][i]));
  [wdgGeo,hydGeo,thrGeo,sawGeo,resGeo].forEach((f,i)=>ME.tools[10+i]=toolMesh(f(),10+i));ME.wedge=mesh(wedgeGeo(),3);{const g=new Geo();g.cyl([0,0,0],[0,1,0],.55,1,12,[.78,.92,1],M.plastic,false);ME.jet=mesh(g,2)}ME.pul=mk(pulGeo(),2);{const g=new Geo();g.cyl([0,0,0],[0,1,0],1,1,8,hex('#c4cad0'),M.metal,false);ME.wire=mesh(g,6)}
  const S_=ME.sGear;S_.wdg=mk(wdgSet());S_.hyd=ME.tools[11];S_.thr=ME.tools[12];S_.saw=ME.tools[13];S_.res=ME.tools[14];S_.suit=mk(suitGeo());const pw=mmm(mRy(-.75),mRx(.5),mRz(-1.0),mS(1.45));for(const k of['hyd','thr','saw','res'])TH.gear[k]=SNAP(S_[k],pw);TH.gear.wdg=SNAP(S_.wdg,mmm(mRx(.1),mRy(.35)));TH.gear.suit=SNAP(S_.suit,mmm(mRx(.10),mRy(.45)))}
