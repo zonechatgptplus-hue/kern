@@ -140,7 +140,8 @@ function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0
  L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];IT.r0[i]=l[6]??l[3];IT.t0[i]=l[7]??l[4];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i})}
 function itemsNear(x,y,z,r,all){const o=[],f=(v,a,m)=>clamp((v-a)/2|0,0,m-1);for(let j=f(y-r,-62,31);j<=f(y+r,-62,31);j++)for(let k=f(z-r,-20,20);k<=f(z+r,-20,20);k++)for(let i=f(x-r,-20,20);i<=f(x+r,-20,20);i++)for(let e=binH[i+20*(k+20*j)];e>=0;e=IT.nx[e])if(all||IT.s[e]!==T_GONE)o.push(e);return o}
 // вес, чистота и цена образца
-function info(i){const T=TYPES[IT.t[i]],R=rngOf(IT.seed[i]),r=IT.r[i],w=T.q*Math.pow(r*.34,3)*4.19,pu=T.rar?Math.round(38+61*Math.pow(R(),.8)):Math.round(20+60*R()),rm=(T.r[0]+T.r[1])/2;return{t:IT.t[i],T,w,pu,sz:r*200,v:T.p?Math.max(1,Math.round(T.p*Math.pow(r/rm,1.9)*(.5+pu/100))):0}}
+// i — номер камня или готовая карточка образца, привезённого с другого участка
+function info(i){if(typeof i==='object')return{...i,T:TYPES[i.t]};const T=TYPES[IT.t[i]],R=rngOf(IT.seed[i]),r=IT.r[i],w=T.q*Math.pow(r*.34,3)*4.19,pu=T.rar?Math.round(38+61*Math.pow(R(),.8)):Math.round(20+60*R()),rm=(T.r[0]+T.r[1])/2;return{t:IT.t[i],T,w,pu,sz:r*200,v:T.p?Math.max(1,Math.round(T.p*SITES[SITE].k*Math.pow(r/rm,1.9)*(.5+pu/100))):0}}
 // открытые образцы: видны, их можно взять
 const seen=new Set();
 function exposed(i){return D(IT.x[i],IT.y[i],IT.z[i])<IT.r[i]*.72}

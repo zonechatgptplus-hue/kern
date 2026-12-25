@@ -1,11 +1,11 @@
 // ───────── главный цикл ─────────
 let last=0,ftA=16,ftN=0;
-function update(dt){if(mode==='trailer'&&CN)stepCine(dt);else if(mode==='play')stepGame(dt);
+function update(dt){if(mode==='trailer'&&CN)stepCine(dt);else if(mode==='play')stepGame(dt);if(mode==='photo')stepPhoto(dt);else
  if(mode==='menu'||mode==='boot'){const a=T0*.03,asp=W/HH;view.m=lookAt([9.5+Math.sin(a)*2,2.5+Math.sin(a*1.7)*.4,-9.5],[asp>1.2?-3.5:0,3.1,-25]);view.fov=(asp>1.2?52:70)*Math.PI/180;view.tool=-1;view.dim=1}
  else if(mode!=='trailer'){const e=eye(),s=P.shake*.011,q=T0*46;P.rl=(P.rl||0)+(-IN.mx*.010-(P.rl||0))*Math.min(1,dt*8);view.m=mmm(mT(...e),mRy(P.yaw+Math.sin(q)*s),mRx(P.pitch+Math.sin(q*1.31+1)*s),mRz(P.rl));view.tool=P.arm?6:S.tool;view.toolM=toolPose(view.tool,mode==='play'?dt:0,P.g&&Math.hypot(IN.mx,IN.my)>.1);view.dim=1;hud()}
- stepFx(dt);const pl=mode==='play';AU.set(AU.wind||{},(pl||mode==='menu')?.05+.10*skyS:.03,.6);AU.set(AU.drone||{},(1-skyS)*(pl||mode==='trailer'?.055:0),.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
+ stepFx(dt);const pl=mode==='play'||mode==='photo';AU.set(AU.wind||{},(pl||mode==='menu')?.05+.10*skyS:.03,.6);AU.set(AU.drone||{},(1-skyS)*(pl||mode==='trailer'?.055:0),.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
 AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.currentTime,t)};
-function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
+function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
  if(raw<500){ftA+=(raw-ftA)*.05;if(++ftN>(ftA>34?18:45)){ftN=0;if(ftA>23&&qual>.42){qual=Math.max(.42,qual*(ftA>34?.74:.87));ftA=18;resizeGL()}}}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud()}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else AU.c?.resume?.()});addEventListener('pagehide',bye);
@@ -17,10 +17,11 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
  if(!gl){$('bt').textContent='Этот браузер не умеет WebGL 2. Обнови его или открой игру в Chrome или Safari';$('pb').hidden=true;return}
  try{layout();await bar(6);await telegram();shaders();initGL();await bar(22);
   try{await Promise.race([document.fonts?.load('900 90px Unbounded','МАСТЕРСКАЯ'),new Promise(r=>setTimeout(r,window.KERN_TEST?1:1800))])}catch(e){}
-  const loc=hot?.s?hot:SAVE.readLocal();loadWorldLite();await bar(48);buildMeshes();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
+  const loc=hot?.s?hot:SAVE.readLocal();setSite(loc?.s?.site===2?2:1);loadWorldLite();await bar(48);buildMeshes();if(SITE===2)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
   const seenTr=(()=>{try{return localStorage.getItem('kern.tr')}catch(e){}})();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
-  const go=()=>{if(!S.digs&&!seenTr)trailer();else toMenu();try{localStorage.setItem('kern.tr','1')}catch(e){}};
-  SAVE.cloudInit().then(c=>{const ce=c?.s.era||0,le=S.era||0;if(c&&(ce>le||ce===le&&(c.s.t||0)>(S.t||0)+5)&&(mode==='menu'||mode==='boot')){loadWorld(c);SAVE.local();if(mode==='menu')toMenu()}});
+  // первый в жизни ролик идёт целиком. Если игру закрыли на середине, в следующий раз он покажется снова, но уже с кнопкой «Пропустить»
+  const go=()=>{if(S.digs||seenTr==='1')return toMenu();trailer(seenTr==null);try{localStorage.setItem('kern.tr','0')}catch(e){}};
+  SAVE.cloudInit().then(c=>{const ce=c?.s.era||0,le=S.era||0;if(c&&(ce>le||ce===le&&(c.s.t||0)>(S.t||0)+5)&&(mode==='menu'||mode==='boot')){for(const n in c.pk||{})try{localStorage.setItem(packKey(n),c.pk[n])}catch(e){}loadWorld(c);SAVE.local();if(mode==='menu')toMenu()}});
   $('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();const b=$('bt');b.style.opacity=getComputedStyle(b).opacity;b.style.animation='none';b.offsetWidth;$('boot').classList.add('bye');b.style.opacity='';
    // чёрный фон держим, пока первый кадр заставки не нарисован: меню под ним мелькать не должно
    setTimeout(()=>{ident(go);requestAnimationFrame(()=>requestAnimationFrame(()=>{$('boot').hidden=true}))},300)}
