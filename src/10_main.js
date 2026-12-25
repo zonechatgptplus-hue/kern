@@ -9,7 +9,7 @@ AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.cur
 function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
  if(raw<500){ftA+=(raw-ftA)*.05;if(++ftN>(ftA>34?18:45)){ftN=0;if(ftA>23&&qual>.42){qual=Math.max(.42,qual*(ftA>34?.74:.87));ftA=18;resizeGL()}}}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
-const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud()}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else AU.c?.resume?.()});addEventListener('pagehide',bye);
+const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud(true)}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else{AU.c?.resume?.();SY.check()}});addEventListener('pagehide',bye);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();bye();$('bt').textContent='Видеопамять кончилась. Открой игру заново, прогресс сохранён';$('boot').hidden=false;$('boot').classList.remove('rdy','bye');$('pb').hidden=true;$('start').hidden=true});
 const paint=()=>window.KERN_TEST?Promise.resolve():new Promise(r=>{let k=0;const f=()=>{if(!k++)r()};requestAnimationFrame(()=>setTimeout(f));setTimeout(f,120)});
 // Telegram Mini App: свой сейв на каждого игрока, весь экран, без случайного закрытия свайпом
@@ -18,7 +18,7 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
  if(!gl){$('bt').textContent='Этот браузер не умеет WebGL 2. Обнови его или открой игру в Chrome или Safari';$('pb').hidden=true;return}
  try{layout();await bar(6);await telegram();shaders();initGL();await bar(22);
   try{await Promise.race([document.fonts?.load('900 90px Unbounded','МАСТЕРСКАЯ'),new Promise(r=>setTimeout(r,window.KERN_TEST?1:1800))])}catch(e){}
-  const loc=hot?.s?hot:SAVE.readLocal();setSite(SITES[loc?.s?.site]?loc.s.site:1);loadWorldLite();await bar(48);buildMeshes();if(SITE>1)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
+  const cl=hot?.s?null:await SY.begin(()=>bar(24,'Ищу твоё сохранение'));if(cl||SY.on)await bar(30,'Загрузка');const loc=hot?.s?hot:cl||SAVE.readLocal();setSite(SITES[loc?.s?.site]?loc.s.site:1);loadWorldLite();await bar(48);buildMeshes();if(SITE>1)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
   const seenTr=trSeen();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
   // первый в жизни ролик идёт целиком. Если игру закрыли на середине, в следующий раз он покажется снова, но уже с кнопкой «Пропустить»
   const go=()=>{if(S.digs||seenTr==='1')return toMenu();trSeen('0');try{trailer(seenTr==null)}catch(e){console.error(e);CN?endCine(true):toMenu()}};
