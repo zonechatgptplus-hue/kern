@@ -1,0 +1,36 @@
+// ───────── разработчик: панель видит только владелец, узнаём его по отпечатку Telegram ID ─────────
+const ADM={on:false,en:false,bag:false};
+const idPrint=v=>{let a=0x9e3779b9,b=0x243f6a88;const s='kern/'+v+'/pvrvdise';for(let k=0;k<4000;k++)for(let i=0;i<s.length;i++){const c=s.charCodeAt(i)+k;a=Math.imul(a^c,0x01000193)^(b>>>13);b=Math.imul(b^c,0x5bd1e995)^(a>>>15)}return(a>>>0).toString(36)+(b>>>0).toString(36)};
+const DEV_ID='1fdojkj11kclq6';
+function devLogin(id){ADM.on=!!id&&idPrint(id)===DEV_ID;if(ADM.on)try{Object.assign(ADM,JSON.parse(localStorage.getItem('kern.adm')||'{}'),{on:true})}catch(e){}$('dev').hidden=!ADM.on}
+const devCfg=()=>{try{localStorage.setItem('kern.adm',JSON.stringify({en:ADM.en,bag:ADM.bag}))}catch(e){}};
+// перед первым вмешательством честный прогресс откладывается, его можно вернуть
+const devBak=()=>{try{return JSON.parse(localStorage.getItem(SAVE.key+'.bak'))}catch(e){return null}};
+function devKeep(){if(devBak())return;try{localStorage.setItem(SAVE.key+'.bak',JSON.stringify({s:SAVE.obj(),log:digLog.join(''),at:Date.now()}))}catch(e){}}
+const DEV_UP=[['tool','Инструмент',()=>TOOLS.length-1],...Object.keys(UP).map(k=>[k,UP[k].n,()=>UP[k].p.length])];
+const DEV_GO=[['Наверх',null],['10 м',()=>pathAt(ADITS[0],.4)],['15 м',()=>CAVES[0].c],['25 м',()=>pathAt(ADITS[1],.4)],['30 м',()=>CAVES[2].c],['41 м',()=>pathAt(ADITS[2],.4)],['48 м',()=>CAVES[4].c],['Сердце',()=>add(HEART,[0,0,3])]];
+let devBack='pause';
+function openDev(keep){const top=keep?$('sheet').querySelector('.scr')?.scrollTop||0:0,b=devBak(),lv=k=>k==='tool'?S.tool:S.up[k],B=(d,t,c='')=>`<button class="dv ${c}" data-d="${d}">${t}</button>`;
+ pan('Разработчик',`<div class="scr dvs"><h3>Золото</h3><div class="dr">${[100,1000,10000,100000,1000000].map(n=>B('m:'+n,'+'+nf(n))).join('')}${B('m:0','Обнулить','w')}</div>
+ <h3>Режимы</h3><div class="dr">${B('t:en','Бесконечный заряд',ADM.en?'on':'')}${B('t:bag','Бездонный рюкзак',ADM.bag?'on':'')}</div>
+ <h3>Прокачка</h3>${DEV_UP.map(([k,n,mx])=>`<div class="dl"><span>${n}</span>${B('d:'+k,'−')}<b>${lv(k)} из ${mx()}</b>${B('u:'+k,'+')}</div>`).join('')}<div class="dr">${B('max','Всё на максимум')}${B('min','Всё с нуля','w')}</div>
+ <h3>Выдать</h3><div class="dr">${B('g:dyn','3 динамита')}${B('g:lamp','10 ламп')}${B('g:geo','5 жеод на склад')}${B('g:heart','Сердце горы')}</div>
+ <h3>Прыгнуть</h3><div class="dr">${DEV_GO.map((q,i)=>B('j:'+i,q[0])).join('')}</div>
+ <h3>Открыть</h3><div class="dr">${B('skins','Все скины')}${B('yard','Весь двор')}${B('noyard','Убрать двор','w')}</div>
+ <h3>Честный прогресс</h3><p>${b?`Отложен ${new Date(b.at).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}. Монет было ${nf(b.s.money)}.`:'Отложится сам перед первым нажатием здесь, его можно будет вернуть.'}</p>${b?`<div class="dr">${B('restore','Вернуть его','w')}${B('forget','Забыть, играть с этим','w')}</div>`:''}</div>`,0,mon());
+ const e=$('sheet').querySelector('.scr');if(e)e.scrollTop=top}
+function devDo(d,el){if(!ADM.on)return;const[c,a]=d.split(':');if(c==='restore'||c==='min'||c==='forget'||c==='noyard'||d==='m:0'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Точно?';el.classList.add('ask');return}}
+ if(c!=='restore'&&c!=='forget'&&c!=='t')devKeep();
+ if(c==='m')S.money=+a?Math.min(1e12,S.money+ +a):0;
+ else if(c==='t'){ADM[a]=!ADM[a];devCfg()}
+ else if(c==='u'||c==='d'){const mx=DEV_UP.find(q=>q[0]===a)[2](),v=clamp((a==='tool'?S.tool:S.up[a])+(c==='u'?1:-1),0,mx);a==='tool'?S.tool=v:S.up[a]=v;S.en=Math.min(enMax(),a==='bat'?enMax():S.en)}
+ else if(c==='max'||c==='min'){const f=c==='max';S.tool=f?TOOLS.length-1:0;for(const k in UP)S.up[k]=f?UP[k].p.length:0;S.en=enMax()}
+ else if(c==='g'){if(a==='dyn')S.dyn+=3;else if(a==='lamp')S.nl+=10;else if(a==='heart'){S.heart=1}else{let n=0;for(let i=IT.n-1;i>=0&&n<5;i--)if(isGeo(i)&&IT.s[i]!==T_GONE&&!seen.has(i)){IT.s[i]=T_GONE;S.stash.push(i);n++}}}
+ else if(c==='j'){const q=DEV_GO[+a][1];let p=q?q().slice():[0,H(0,8)+.1,8];if(q){let k=0;while(k++<90&&D(p[0],p[1]-.06,p[2])<0)p[1]-=.06}P.p=p;P.v=[0,0,0];P.e=null;P.tr=[];P.sl=0;S.pos=p.map(v=>+v.toFixed(2));view.cut=true;SAVE.local();$('menu').hidden=true;closeSheet();if(mode!=='play')startPlay();return}
+ else if(c==='skins'){S.sk=skAll().map(q=>q[0])}
+ else if(c==='yard'||c==='noyard'){S.yard={};if(c==='yard')for(const y of YARD)S.yard[y.id]=y.p.length;yardApply();plantGrass()}
+ else if(c==='forget'){try{localStorage.removeItem(SAVE.key+'.bak')}catch(e){}}
+ else if(c==='restore'){const b=devBak();if(b){loadWorld({s:b.s,log:b.log});S.era=Date.now();SAVE.saved=0;ADM.en=ADM.bag=false;devCfg();try{localStorage.removeItem(SAVE.key+'.bak')}catch(e){}view.cut=true}}
+ AU.ui();SAVE.local();hud();openDev(true)}
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)devDo(b.dataset.d,b)});
+$('dev').onclick=()=>{AU.init();AU.ui();openDev()};

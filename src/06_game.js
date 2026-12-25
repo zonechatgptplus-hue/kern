@@ -21,7 +21,7 @@ const digK=k=>clamp(Math.pow(k,.5)*(k<.39?.8:1),.2,1.25);
 const SCAN_E=5,LAMP_P=35,LIGHT_E=[0,1.2,.95,.75,.6,.5];// расход фонаря, единиц заряда в секунду
 let S;
 const newS=()=>({v:2,lon:1,gen:2,keep:[],seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0,drone:0},dyn:0,stash:[],drU:0,yard:{},skT:0,skS:0,sk:[],skNew:0,geo:[0,0,0,0,0,0],boom:0,tc:{},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
-const val=k=>UP[k].v[S.up[k]],bagMax=()=>val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length)+.01*yardN(),price=i=>Math.round(info(i).v*bonus());
+const val=k=>UP[k].v[S.up[k]],bagMax=()=>ADM.bag&&ADM.on?999:val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length)+.01*yardN(),price=i=>Math.round(info(i).v*bonus());
 // ───────── сохранение: браузер + личное облако страницы ─────────
 const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
  takenStr(){const n=Math.ceil(IT.n/6);let s='';for(let i=0;i<n;i++){let v=0;for(let b=0;b<6;b++)if(IT.s[i*6+b]===T_GONE)v|=1<<b;s+=B64[v]}return s},
@@ -145,7 +145,7 @@ let lastL=null,drip=0;
 function stepGame(dt){S.t+=dt;const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n;i++)stepPlayer(dt/n);follow(dt);TG=aim();stepAct(dt);if(scanT>0)scanT-=dt;S.pos=P.p.map(v=>+v.toFixed(2));S.yaw=+P.yaw.toFixed(3);S.pitch=+P.pitch.toFixed(3);
  const d=Math.max(0,H(P.p[0],P.p[2])-P.p[1]);if(d>S.maxD){S.maxD=+d.toFixed(1)}const L=layerAt(d);if(d>.8&&L!==lastL&&L.y>(S.lay||0)){S.lay=L.y;bigNote(L.n,'Глубина '+L.y+' м');AU.boom(.35)}lastL=L;
  ADITS.forEach((A,i)=>{if(!(S.ad>>i&1)&&Math.abs(P.p[1]-A.y)<1.2){for(let s=0;s<A.p.length;s++)if(Math.hypot(P.p[0]-A.p[s][0],P.p[2]-A.p[s][1])<4){S.ad|=1<<i;bigNote(A.n,['Дед начал отсюда','Здесь он услышал гул','Дальше он не прошёл'][i]);break}}});
- stepLight(dt,d);stepMore(dt,d);if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&AU.bird()}
+ if(ADM.on&&ADM.en){S.en=enMax();P.fuel=1}stepLight(dt,d);stepMore(dt,d);if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&AU.bird()}
  if(d>49&&!S.heart){P.hb=(P.hb||0)-dt;const q=Math.hypot(P.p[0]-HEART[0],P.p[1]-HEART[1],P.p[2]-HEART[2]);if(P.hb<0){P.hb=1.15;AU.beat(clamp(1.1-q/18,.08,1))}}}
 // частицы, осколки, падающие камни
 function stepFx(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;if(q.l<=0){parts[i]=parts[parts.length-1];parts.pop();continue}q.v[1]-=q.g*dt*9;const k=Math.exp(-dt*(q.ad?.6:2.2));q.v=mul(q.v,k);q.p=add(q.p,mul(q.v,dt));q.s+=q.gr*dt}
