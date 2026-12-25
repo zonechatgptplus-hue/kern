@@ -126,10 +126,10 @@ function stepAct(dt){const T=TOOLS[S.tool];IN.actT-=dt;if(!IN.act)IN.lk=0;if(P.a
 let scanT=0,scanR=0,scanP=null,scanD=1,scanL=[];
 function scan(){const l=val('scan');if(!l){say('Сканер продаётся в мастерской за 300');AU.no();return}if(scanT>0)return;if(S.en<SCAN_E){say('Не хватает заряда: нужно '+SCAN_E);AU.no();return}S.en-=SCAN_E;scanD=scanT=l[1]+.5;scanR=l[0];scanP=add(eye(),[0,-.55,0]);AU.scan();const w=.45+scanR*.085;
  const near=itemsNear(...scanP,scanR).filter(i=>IT.t[i]).map(i=>[Math.hypot(IT.x[i]-scanP[0],IT.y[i]-scanP[1],IT.z[i]-scanP[2]),i]).filter(q=>q[0]<scanR).sort((a,b)=>a[0]-b[0]);scanL=near.slice(0,1200).map(q=>q[1]);
- const n={},first={};for(const[d,i]of near){const t=IT.t[i];n[t]=(n[t]||0)+1;first[t]??=d}const ty=Object.keys(n).map(Number).sort((a,b)=>(b===10?4.5:b)-(a===10?4.5:a));
+ const first={};for(const[d,i]of near)first[IT.t[i]]??=d;const ty=Object.keys(first).map(Number).sort((a,b)=>(b===10?4.5:b)-(a===10?4.5:a));
  // каждый вид отзывается своей нотой, когда до него доходит волна
  ty.slice(0,6).forEach(t=>AU.tone([0,330,392,440,523,587,659,784,880,1047,698][t],.09,.55,'sine',first[t]/scanR*w*.8,.6));
- ty.length?sayH(ty.slice(0,6).map(t=>`<i class="sd" style="background:${SCOLH(t)}"></i>${TYPES[t].n} <b>${n[t]}</b>`).join(''),Math.max(2.4,l[1])):say('Рядом пусто',2.4)}
+ if(!ty.length)AU.tone(220,.08,.4,'sine',w,.4,150)}
 function placeLamp(){if(!S.nl){say('Лампы кончились. В мастерской по '+LAMP_P);AU.no();return}if(!TG||TG.k!=='rock'){say('Наведи прицел на стену или пол');return}S.nl--;S.lamps.push(add(TG.p,add(mul(TG.n,.13),[0,TG.n[1]>.5?.16:-.05,0])).map(v=>+v.toFixed(2)));AU.noise(1500,2,.2,.08);AU.tone(700,.08,.2)}
 // ───────── продажа и покупки ─────────
 function sell(ids){ids=ids.filter(i=>!isGeo(i));let m=0;for(const i of ids)m+=price(i);S.bag=S.bag.filter(i=>!ids.includes(i));S.stash=S.stash.filter(i=>!ids.includes(i));S.money+=m;S.earn+=m;S.sold+=ids.length;if(m){AU.coin(3+ids.length);SAVE.local()}return m}
