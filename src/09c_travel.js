@@ -1,6 +1,6 @@
 // ───────── переезды между участками ─────────
 // у каждого участка свой мир, склад и сохранение; деньги, инструменты, стиль, витрина и двор общие
-const PSF=['seed','gen','keep','ch','lamps','pos','yaw','pitch','heart','ad','stash','drU','lay'],packKey=n=>SAVE.key+'.p'+n;
+const PSF=['seed','gen','keep','ch','lamps','pos','yaw','pitch','heart','ad','stash','drU','lay','dbl'],packKey=n=>SAVE.key+'.p'+n;
 function packNow(){const o={};for(const k of PSF)o[k]=S[k];o.taken=SAVE.takenStr();o.moved={...moved};o.n=IT.n;o.log=digLog.join('');return o}
 function travel(n){S.stash.push(...S.bag);S.bag=[];for(const t in S.vit)if(typeof S.vit[t]==='number'){const q=info(S.vit[t]);S.vit[t]={t:q.t,w:q.w,pu:q.pu,sz:q.sz,v:q.v}}
  const a=SITE;try{localStorage.setItem(packKey(a),JSON.stringify(packNow()))}catch(e){SAVE.local();return false}

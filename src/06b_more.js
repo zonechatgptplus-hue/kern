@@ -3,7 +3,7 @@
 // иначе динамит печатает деньги (расчёт: eco.js)
 const DYN_PR=[350,450,750,1500,3000,4000],dynP=()=>DYN_PR[S.tool],DYN_MAX=3,FUSE=3.4,bombs=[],blasts=[];
 const armed=()=>!!P.arm;
-function armDyn(){if(P.arm){P.arm=0;AU.ui();return}if(!S.dyn){say('Динамит продаётся в мастерской по '+nf(dynP()));return AU.no()}P.arm=1;sw=null;AU.via('boom',()=>{AU.noise(1700,2,.18,.09);AU.tone(300,.10,.14,'triangle')});if(!S.boom)say('Красная кнопка ставит заряд, а если стена далеко, бросает. Потом отбегай',4)}
+function armDyn(){if(P.arm){P.arm=0;AU.ui();return}if(!S.dyn){say('Динамит продаётся в мастерской по '+nf(dynP()));return AU.no()}P.arm=1;sw=null;saOff();AU.via('boom',()=>{AU.noise(1700,2,.18,.09);AU.tone(300,.10,.14,'triangle')});if(!S.boom)say('Красная кнопка ставит заряд, а если стена далеко, бросает. Потом отбегай',4)}
 function plantDyn(){// у стены заряд ложится под прицел, дальше его бросаешь
  const d=dirOf(P.yaw,P.pitch),far=!TG,n=far?[0,1,0]:TG.n||mul(TG.d||d,-1),p=far?add(eye(),mul(d,.55)):add(TG.p,mul(n,.05));if(far&&D(...p)>-.05)return;if(Math.max(Math.abs(p[0]),Math.abs(p[2]))>18.8||p[1]<-59.5){say('Взрывать можно только на своём участке');return AU.no()}
  S.dyn--;P.arm=0;bombs.push({p,n,t:FUSE,k:0,a:Math.random()*6,v:far?add(mul(d,7.5),[0,2.2,0]):null});AU.via('boom',()=>{AU.noise(1400,2,.25,.1);AU.noise(5200,1.4,.16,FUSE,'highpass',0,.2)});say('Горит! Отойди',2);SAVE.local()}
