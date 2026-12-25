@@ -147,7 +147,9 @@ function placeLamp(){if(!S.nl){say('Лампы кончились. В масте
 function sell(ids){ids=ids.filter(i=>!isGeo(i));let m=0;for(const i of ids)m+=price(i);S.bag=S.bag.filter(i=>!ids.includes(i));S.stash=S.stash.filter(i=>!ids.includes(i));S.money+=m;S.earn+=m;S.sold+=ids.length;if(m){AU.coin(3+ids.length);SAVE.local()}return m}
 function buy(k){let p;if(k==='tool'){const T=TOOLS[S.tool+1];if(!T||S.money<T.price)return AU.no();S.money-=T.price;S.tool++;S.en=enMax()}else if(k==='tl'){const l=S.tl[S.tool],c=tlPrice(S.tool,l);if(l>=TL_M||S.money<c)return AU.no();S.money-=c;S.tl[S.tool]=l+1}else if(k==='lamp'){if(S.money<LAMP_P)return AU.no();S.money-=LAMP_P;S.nl++}else if(k==='dyn'){if(S.money<dynP()||S.dyn>=DYN_MAX)return AU.no();S.money-=dynP();S.dyn++}else{p=UP[k].p[S.up[k]];if(p==null||S.money<p)return AU.no();S.money-=p;S.up[k]++;if(k==='bat')S.en=enMax()}AU.buy();SAVE.local()}
 const chargeCost=()=>Math.ceil((enMax()-S.en)/12);
-function charge(){const c=Math.min(S.money,chargeCost());S.money-=c;S.en=enMax();AU.buy()}
+// резерв: монет нет совсем, заряда меньше двадцати. С монетами он не нужен: даже за одну заряжают полностью
+const RES=20,resOk=()=>S.money<1&&S.en<RES;
+function charge(){if(resOk()){S.en=RES;AU.buy();SAVE.local();return say('Резерв: '+RES+' заряда бесплатно',2.4)}const c=Math.min(S.money,chargeCost());S.money-=c;S.en=enMax();AU.buy()}
 function toVit(i){const q=info(i),o=S.vit[q.t];if(typeof o==='object'&&o){S.money+=o.v;S.earn+=o.v;say('Прежний образец ушёл за '+nf(o.v))}S.bag=S.bag.filter(b=>b!==i);S.stash=S.stash.filter(b=>b!==i);if(typeof o==='number')S.stash.push(o);S.vit[q.t]=i;AU.pick(q.T.rar);SAVE.local()}
 const nearShop=()=>Math.hypot(P.p[0]-SHOP[0],P.p[2]-SHOP[2]-2.6)<4.6&&P.p[1]>-1.5,nearVit=()=>Math.hypot(P.p[0]-VITR[0],P.p[2]-VITR[2]-1)<2.7&&P.p[1]>-1.5;
 const nearJeep=()=>jeepOn()&&Math.hypot(P.p[0]-JEEP[0],P.p[2]-JEEP[1])<4.1&&P.p[1]>-1.5;
