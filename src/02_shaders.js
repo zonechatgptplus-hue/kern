@@ -31,10 +31,10 @@ const VO=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(locat
 const WIND=`vec3 wp(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;if(aM.x>3.5&&aM.x<4.5){float w=aM.y;p.x+=w*(sin(uTime*1.6+p.x*.35+p.z*.5)*.09+sin(uTime*4.1+p.x*2.+p.z)*.025);p.z+=w*cos(uTime*1.3+p.z*.4)*.05;float d=distance(p.xz,uCam.xz);if(aM.z>.5){float k=1.-smoothstep(30.,42.,d);p=mix(i3.xyz-vec3(0,.2,0),p,k);}}return p;}`;
 let PT,PO,PS,PSo,PSky,PPart,PBr,PDn,PUp,PCo,PGl,PDf;
 function shaders(){
-PO=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;out vec3 vP,vN,vC,vM,vL;out vec4 vT;${WIND}
-void main(){vec3 p=wp();vP=p;vL=aP;vN=aN.x*i0.xyz+aN.y*i1.xyz+aN.z*i2.xyz;vC=aC;vM=aM;vT=vec4(i0.w,i1.w,i2.w,i3.w);gl_Position=uVP*vec4(p,1.);}`,
-`in vec3 vP,vN,vC,vM,vL;in vec4 vT;out vec4 o;uniform sampler2D uSg;uniform float uGlow;uniform int uSk,uSl,uSt;uniform float uHd,uSn;uniform vec3 uGc[4],uSkn;${LIGHT}
-void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=vec3(0);float ro=.88,me=0.,ao=1.,sk=vT.w;int m=int(vM.x+.5);
+PO=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;out vec3 vP,vN,vC,vM,vL;out vec4 vT;flat out float vMt;${WIND}
+void main(){vMt=aM.x;vec3 p=wp();vP=p;vL=aP;vN=aN.x*i0.xyz+aN.y*i1.xyz+aN.z*i2.xyz;vC=aC;vM=aM;vT=vec4(i0.w,i1.w,i2.w,i3.w);gl_Position=uVP*vec4(p,1.);}`,
+`in vec3 vP,vN,vC,vM,vL;in vec4 vT;flat in float vMt;out vec4 o;uniform sampler2D uSg;uniform float uGlow;uniform int uSk,uSl,uSt;uniform float uHd,uSn;uniform vec3 uGc[4],uSkn;${LIGHT}
+void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=vec3(0);float ro=.88,me=0.,ao=1.,sk=vT.w;int m=int(vMt+.5);
  if(m==1){float g=texture(uN,vec2(vM.y*.11,vM.z*1.3)).r,l=texture(uN,vec2(vM.y*.5,vM.z*4.5)).b;al*=.45+.85*g+.4*(l-.5);N=bmp(vP,N,g*.02+l*.006,.7);ro=.8;}
  else if(m==2){float g=texture(uN,vL.xy*1.7+vL.zz*1.1).b;ro=.32+.3*g;me=.68;al*=.8+.4*g;}
  else if(m==3){vec3 V=normalize(uCam-vP);float f=pow(1.-abs(dot(N,V)),2.);float g=texture(uN,vL.xy*2.+vL.z).r;ro=.12;em=al*(.07+.26*f+.12*g)*uGlow;al*=.55+.7*g;}

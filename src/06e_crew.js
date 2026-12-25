@@ -56,7 +56,10 @@ function stepCrew(dt){if(!crewN())return;if(Math.abs(IN.mx)+Math.abs(IN.my)>.05|
   // после удара подходит к новому забою
   if(r.md==='dig'&&!r.o&&c.mine)hpRide(k,r,mN(c.mine)-1,dt)}}
 const nearCrew=()=>{if(!S?.crew)return'';let b='',d=3;for(const k of HK)if(S.crew[k]&&HR[k]){const l=len(sub(HR[k].p,P.p));if(l<d){d=l;b=k}}return b};
-function openCrew(){const k=nearCrew();openShop('crew');if(k){SHV.k=k;drawShop();const q=HP[k].say;say(HP[k].n+': «'+q[Math.random()*q.length|0]+'»',3.5)}}
+// имя над головой: видно издалека, вблизи это кнопка. Сквозь породу не показывается
+function crewTags(){const near=nearCrew(),iv=crewN()?invR(view.m):null,ty=Math.tan(view.fov/2),asp=W/HH;for(const k of HK){const e=$('hT'+k),r=iv&&S.crew[k]&&HR[k];let on=false;if(r){const h=add(r.p,[0,k==='g'?2.06:2.02,0]),c=xf(iv,h),l=len(c);if(c[2]<-.4&&l<17){const x=(.5+.5*c[0]/(-c[2]*ty*asp))*W,y=(.5-.5*c[1]/(-c[2]*ty))*HH;if(x>-60&&x<W+60&&y>-40&&y<HH+30){on=true;const a=eye(),d=sub(h,a),L=len(d);for(let t=.4;t<L-.35;t+=.3)if(D(a[0]+d[0]*t/L,a[1]+d[1]*t/L,a[2]+d[2]*t/L)>.05){on=false;break}
+    if(on){const n=k===near;if(e._n!==n){e._n=n;e.className=n?'nr':'';e.textContent=HP[k].n}const yy=clamp(y,n?98:80,HH-20);e.style.transform=`translate(${x.toFixed(1)}px,${yy.toFixed(1)}px) translate(-50%,-100%) scale(${n?1:clamp(1.12-l*.035,.62,1).toFixed(2)})`;e.style.opacity=clamp((17-l)/4).toFixed(2)}}}}if(e.hidden===on)e.hidden=!on}}
+function openCrew(k=nearCrew()){openShop('crew');if(k){SHV.k=k;drawShop();const q=HP[k].say;say(HP[k].n+': «'+q[Math.random()*q.length|0]+'»',3.5)}}
 // ───────── отрисовка ─────────
 function crewPush(cam){if(mode==='trailer'||!crewN()||!ME.crewOK)return[];const O=[ME.hpHelm,ME.hpSack,...ME.hpTool];for(const m of O)m.n=0;for(const k of HK){const M_=ME.crew[k],c=S.crew[k],r=HR[k],L=Object.values(M_);for(const m of L)m.n=0;if(!c||!r||len(sub(r.p,cam))>70)continue;O.push(...L);const s=Math.max(.03,skyV(r.p[0],r.p[1]+1.2,r.p[2])),R=hpPose(k,{ph:r.ph,go:r.act===1,dg:r.act===3,sw:r.sw,drill:c.pk>=3,fly:r.act===2}),B=mmm(mT(...r.p),mRy(r.yaw)),p=(m,x)=>push(m,mm(B,x),1,1,1,s);
   for(const[m,x]of hpParts(k,R,c.pk,c.hl,len(sub(r.p,cam))>6.5))p(m,x);if(r.bag>1){const f=clamp(r.bag/HBAG[c.bg]);p(ME.hpSack,mmm(R.body,mT(k==='r'?-.02:0,k==='r'?.985:1.10,k==='r'?-.335:-.255),mRz(.10),mS((.62+.45*f)*(k==='r'?.8:1))))}}return O}

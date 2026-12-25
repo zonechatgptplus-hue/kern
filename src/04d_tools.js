@@ -20,7 +20,7 @@ function toolGeos(){const T=[];let g;
   sweep(g,t=>{const a=t*TAU;return[Math.sin(a)*.030,-.088-Math.cos(a)*.034,0]},()=>.0098,()=>.0088,{n:40,k:14,cap:false,up:[0,0,1],col:yl,mt:M.plastic})}T.push(g);
  // 1 — сапёрная лопата: крашеное полотно со сточенной кромкой, гнездо с заклёпками
  g=new Geo();{const w=v=>v<.60?.078:.078*Math.sqrt(Math.max(.0016,1-Math.pow((v-.60)/.402,1.7))),F_=(u,v)=>{const s=u*2-1,x=s*w(v),rd=.0125*Math.exp(-x*x/.00022)*(1-sstep(.15,.85,v));return[x,.238+.215*v-.012*(1-v)*s*s*0,-.004+.016*s*s-.010*v+rd+.012*v*v]};
-  sheet(g,F_,.0038,34,34,(u,v,s,p)=>{const e=Math.min(u,1-u)*2*w(v)*1.0,b=v>.60?.021:.007,k=(vn(p[0]*80,p[1]*80,3)-.5)*.007;return e+k<b*(v>.6?.55:1)||v>.935+k*3?[...hex('#9ea4aa'),M.metal]:[...mul(SC.ol,.78+.45*vn(p[0]*30,p[1]*30,1)),M.paint]},M.paint);
+  sheet(g,F_,.0038,34,34,(u,v,s,p)=>{return Math.min(u,1-u)<.045||v>.93?[...hex('#9ea4aa'),M.metal]:[...mul(SC.ol,.78+.45*vn(p[0]*30,p[1]*30,1)),M.paint]},M.paint);
   for(const s of[-1,1])sweep(g,t=>[s*lerp(.022,.079,t),.2375-.002*t,.002+.012*t*t],()=>.0055,()=>.0042,{n:10,k:10,col:SC.ol,mt:M.paint,edge:()=>.45});
   sweep(g,t=>[0,lerp(.112,.300,t),lerp(0,-.001,t)],t=>lerp(.0218,.0135,sstep(.45,1,t)),t=>lerp(.0218,.0072,sstep(.40,1,t)),{n:26,k:24,e:t=>lerp(2,3.4,t),col:SC.ol,mt:M.paint,edge:t=>t<.04?.9:.18});for(const y of[.142,.172])for(const s of[-1,1])rivet(g,[0,y,s*.0208],[0,0,s]);
   hexN(g,.118,.0275,.013,SC.dark);sweep(g,t=>[0,lerp(-.128,.135,t),0],t=>.0165+.0018*Math.sin(t*2.6+.4),t=>.0190+.0016*Math.sin(t*2.6+.4),{n:22,k:20,col:wood(SC.ash),mt:M.wood});
