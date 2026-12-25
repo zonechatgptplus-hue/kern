@@ -14,7 +14,7 @@ function initGL(){TN=noiseTex();shTex=gl.createTexture();gl.bindTexture(gl.TEXTU
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const c=[0,-2,-6],L=lookAt(add(c,mul(SUN,70)),c);SM=mm(ortho(-37,37,-31,31,2,150),invR(L));vEmpty=gl.createVertexArray();
  pVA=gl.createVertexArray();gl.bindVertexArray(pVA);pBuf=buf(pDat,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)}
-let shT=0;
+let shT=0;const u0=s=>s*1.5;
 function shadows(time,cam){gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.viewport(0,0,SH,SH);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);gl.useProgram(PSo.p);setU(PSo,{uSM:SM});for(const c of chunks)if(c&&c.c[1]>-20){gl.bindVertexArray(c.va);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_SHORT,0)}gl.bindVertexArray(ME.ring.va);gl.drawElements(gl.TRIANGLES,ME.ring.n,gl.UNSIGNED_SHORT,0);gl.useProgram(PS.p);setU(PS,{uSM:SM,uTime:time,uCam:cam});for(const m of[...ME.stat,...ME.trees,ME.rock])draw(m);gl.disable(gl.POLYGON_OFFSET_FILL);shDirty=false}
 const planes=m=>[[3,0,1],[3,0,-1],[3,1,1],[3,1,-1]].map(([w,a,s])=>{const p=[m[w]+s*m[a],m[4+w]+s*m[4+a],m[8+w]+s*m[8+a],m[12+w]+s*m[12+a]],l=Math.hypot(p[0],p[1],p[2]);return p.map(v=>v/l)});
 const vis=(pl,c,r)=>{for(const p of pl)if(p[0]*c[0]+p[1]*c[1]+p[2]*c[2]+p[3]<-r)return false;return true};
@@ -23,13 +23,13 @@ const SPIN=i=>{const s=IT.seed[i];return mmm(mRy(s%628/100),mRx((s>>4)%628/100))
 function render(dt){const cam=[view.m[12],view.m[13],view.m[14]],fw=xd(view.m,[0,0,-1]),ri=xd(view.m,[1,0,0]),up=xd(view.m,[0,1,0]);T0+=dt;
  flushChunks(12,cam);shT-=dt;if(shDirty&&shT<0){shadows(T0,cam);shT=.22}
  const depth=H(cam[0],cam[2])-cam[1],sv=skyV(...cam);skyS+=(sv-skyS)*Math.min(1,dt*3.5);if(view.cut){skyS=sv;view.cut=false}P.sky=skyS;const out=depth<4||skyS>.03;
- const asp=W/HH,VP=mm(persp(view.fov,asp,.06,700),invR(view.m)),pl=planes(VP);headS+=(clamp(1-skyS*1.5)-headS)*Math.min(1,dt*4);const LR=val('light'),hr=view.lr||LR;
+ const asp=W/HH,VP=mm(persp(view.fov,asp,.06,700),invR(view.m)),pl=planes(VP);headS+=(clamp(1-skyS*1.5)-headS)*Math.min(1,dt*4);const LR=val('light'),hr=view.lr||LR||9,hk=view.lr||mode==='trailer'?1:mode==='play'||mode==='pause'||mode==='vitr'?HL.k:0,dk=(1-hk)*clamp(1-u0(skyS));
  // ближайшие источники света
  const ls=[];for(const l of PL){const d=len(sub(l.p,cam));if(d<l.r+17&&vis(pl,l.p,l.r)){const f=l.heart?.8+.45*Math.pow(Math.max(0,Math.sin(T0*2.7)),6)+.3*Math.pow(Math.max(0,Math.sin(T0*2.7+1)),8):l.fl!=null?.9+.12*Math.sin(T0*9+l.fl)+.08*Math.sin(T0*23+l.fl*3):1;ls.push([d-l.r*.6,l.p,l.r,mul(l.c,f)])}}
- for(const q of S.lamps){const d=len(sub(q,cam));if(d<26&&vis(pl,q,8))ls.push([d-5,[q[0],q[1]+.05,q[2]],8.5,mul([3.2,1.9,.85],.95+.05*Math.sin(T0*11+q[0]))])}if(P.jet)ls.push([-9,add(cam,[0,-1.4,0]),7,[3,1.5,.6]]);if(sw&&S.tool===5&&TG?.k==='rock'&&view.tool>=0)ls.push([-9,add(TG.p,mul(TG.n,.3)),5,[1,2.6,5]]);
+ for(const q of S.lamps){const d=len(sub(q,cam));if(d<26&&vis(pl,q,8))ls.push([d-5,[q[0],q[1]+.05,q[2]],8.5+1.5*dk,mul([3.2,1.9,.85],(1+.35*dk)*.95+.05*Math.sin(T0*11+q[0]))])}if(dk>.03&&mode!=='trailer')ls.push([-30,add(cam,[0,-.25,0]),3.4,mul([.62,.66,.80],dk*(1+1.6*clamp((depth-28)/18)))]);if(P.jet)ls.push([-9,add(cam,[0,-1.4,0]),7,[3,1.5,.6]]);if(sw&&S.tool===5&&TG?.k==='rock'&&view.tool>=0)ls.push([-9,add(TG.p,mul(TG.n,.3)),5,[1,2.6,5]]);
  if(out){ls.push([len(sub(cam,[0,2,-23.6]))-3,[0,2.0,-23.4],9,[2.6,1.35,.55]]);ls.push([len(sub(cam,[VITR[0],2.2,-23.6]))-3,[VITR[0],2.2,-23.7],5,[2.4,1.7,1]])}ls.sort((a,b)=>a[0]-b[0]);const n=Math.min(8,ls.length),pa=new Float32Array(32),pc=new Float32Array(24);for(let i=0;i<n;i++){pa.set([...ls[i][1],ls[i][2]],i*4);pc.set(ls[i][3],i*3)}
  const u=skyS,fog=[...mix3([.010,.011,.017],[.74,.58,.50],sstep(0,.35,u)),lerp(.030,.0023,sstep(0,.4,u))];
- const U={uVP:VP,uCam:cam,uSun:SUN,uSunC:[2.9,1.82,.98],uSkyC:[.46,.58,.86],uGndC:[.30,.21,.13],uHP:add(cam,add(mul(up,.16),mul(ri,.05))),uHD:norm(add(fw,mul(up,-.05))),uHC:[1.0,.88,.68],uHK:[hr*1.25,headS*view.head*(8.5+hr*.22),Math.cos(.30),Math.cos(.74)],uPL:pa,uPC:pc,uPN:n,uSh:shTex,uSM:SM,uFog:fog,uTime:T0,uN:TN,uSg:SIGN,uGlow:.9+.5*(1-u)};
+ const U={uVP:VP,uCam:cam,uSun:SUN,uSunC:[2.9,1.82,.98],uSkyC:[.46,.58,.86],uGndC:[.30,.21,.13],uHP:add(cam,add(mul(up,.16),mul(ri,.05))),uHD:norm(add(fw,mul(up,-.05))),uHC:[1.0,.88,.68],uHK:[hr*1.25,headS*view.head*hk*(view.lr?8.5+hr*.22:11-hr*.12),Math.cos(.30),Math.cos(.74)],uPL:pa,uPC:pc,uPN:n,uSh:shTex,uSM:SM,uFog:fog,uTime:T0,uN:TN,uSg:SIGN,uGlow:.9+.5*(1-u)};
  gl.bindFramebuffer(gl.FRAMEBUFFER,FB.ms);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(PT.p);setU(PT,U);for(const c of chunks)if(c&&vis(pl,c.c,3.6)){if(!out&&len(sub(c.c,cam))>42)continue;gl.bindVertexArray(c.va);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_SHORT,0)}if(out){gl.bindVertexArray(ME.ring.va);gl.drawElements(gl.TRIANGLES,ME.ring.n,gl.UNSIGNED_SHORT,0)}
  // предметы
@@ -51,7 +51,7 @@ function render(dt){const cam=[view.m[12],view.m[13],view.m[14]],fw=xd(view.m,[0
  if(scanT>0){gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PGl.p);setU(PGl,{uVP:VP,uCam:cam,uSun:SUN,uMode:1});const e=scanD-scanT,wr=scanR*Math.min(1,e*1.4),a=clamp(scanT*2.2)*clamp(e*5);ME.ball.n=0;for(const i of scanL){if(IT.s[i]===T_GONE)continue;const p=[IT.x[i],IT.y[i],IT.z[i]],d=len(sub(p,scanP));if(d>wr||!IT.t[i]||ME.ball.n>150)continue;const c=mul(hex(TYPES[IT.t[i]].ui),2.4);push(ME.ball,mmm(mT(...p),mS(IT.r[i]*(1.05+.10*Math.sin(T0*7)))),...c,a)}if(e<.8)push(ME.ball,mmm(mT(...scanP),mS(wr)),.10,.5,.45,.5*(1-e/.8));draw(ME.ball);gl.enable(gl.DEPTH_TEST)}
  gl.depthMask(true);gl.disable(gl.BLEND);
  // рука с инструментом
- if(view.tool>=0){gl.clear(gl.DEPTH_BUFFER_BIT);const tm=mmm(view.m,view.toolM);U.uVP=mm(persp(.86,asp,.02,10),invR(view.m));const m=ME.tools[view.tool];m.n=ME.glove.n=0;const s=Math.max(skyS,.012);push(m,tm,1,1,1,s);push(ME.glove,tm,1,1,1,s);gl.useProgram(PO.p);setU(PO,{...U,uSunC:mul(U.uSunC,.62),uSkyC:mul(U.uSkyC,.8),uHK:[U.uHK[0],U.uHK[1]*.3,U.uHK[2],U.uHK[3]],uPC:U.uPC.map(v=>v*.45)});draw(m);draw(ME.glove)}
+ if(view.tool>=0){gl.clear(gl.DEPTH_BUFFER_BIT);const tm=mmm(view.m,view.toolM);U.uVP=mm(persp(.86,asp,.02,10),invR(view.m));const m=ME.tools[view.tool];const G_=ME.gloves[view.tool>=3?1:0];m.n=G_.n=0;const s=Math.max(skyS,.012);push(m,tm,1,1,1,s);push(G_,view.tool>=3?mm(tm,HM2()):tm,1,1,1,s);gl.useProgram(PO.p);setU(PO,{...U,uSunC:mul(U.uSunC,.62),uSkyC:mul(U.uSkyC,.8),uHK:[U.uHK[0],U.uHK[1]*.3,U.uHK[2],U.uHK[3]],uPC:U.uPC.map(v=>v*.45)});draw(m);draw(G_)}
  post()}
 function blit(P_,t,f,w,h,o){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,w,h);gl.useProgram(P_.p);setU(P_,{uT:t,...o});gl.drawArrays(gl.TRIANGLES,0,3)}
 function post(){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.rs);gl.blitFramebuffer(0,0,FB.w,FB.h,0,0,FB.w,FB.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(vEmpty);const b=FB.b;
@@ -59,7 +59,7 @@ function post(){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.ms);gl.bindFramebuffer
  blit(PCo,FB.t,null,FB.w,FB.h,{uB:b[0].t,uTime:T0,uVig:view.vig,uDim:view.dim,uDmg:0,uFl:mul([1,.42,.2],P.fl*.6)});gl.enable(gl.DEPTH_TEST)}
 // поза инструмента
 let bobS=0;
-function toolPose(id,dt,moving){const t=sw?sw.t/sw.d:-1,dr=id>=3;bobS+=((moving?1:0)-bobS)*Math.min(1,dt*8);const bx=Math.sin(P.bob)*.012*bobS,by=-Math.abs(Math.cos(P.bob))*.014*bobS+Math.sin(T0*1.5)*.003;let px=.235,py=-.215,pz=-.50,rx=-.92,ry=.22,rz=.20;
- if(dr){px=.20;py=-.205;pz=-.47;rx=-1.22;ry=.17;rz=.10;if(sw){const k=id===3?Math.sin(t*TAU):rn(.5);pz-=.035+.018*k;px+=rn(.0018);py+=rn(.0018)}}
+function toolPose(id,dt,moving){const t=sw?sw.t/sw.d:-1,dr=id>=3;bobS+=((moving?1:0)-bobS)*Math.min(1,dt*8);const bx=Math.sin(P.bob)*.012*bobS,by=-Math.abs(Math.cos(P.bob))*.014*bobS+Math.sin(T0*1.5)*.003;let px=.215,py=-.185,pz=-.47,rx=-.62,ry=.16,rz=.30;
+ if(dr){px=.175;py=-.115;pz=-.40;rx=-1.36;ry=.13;rz=.05;if(sw){const k=id===3?Math.sin(t*TAU):rn(.5);pz-=.035+.018*k;px+=rn(.0018);py+=rn(.0018)}}
  else if(t>=0){const a=t<.36?sstep(0,.36,t):0,b=t>=.36?(t<.5?sstep(.36,.5,t):1-sstep(.5,1,t)):0;if(id===2){rx+=a*.85-b*.55;ry+=a*.1;pz+=a*.05-b*.12;py+=a*.07-b*.02}else{rx+=a*.42-b*.36;pz+=a*.07-b*.17;py+=a*.045-b*.05;px-=b*.045;rz-=b*.10}}
  if(W/HH<1.45)px*=.72+.19*(W/HH);return mmm(mT(px+bx,py+by,pz),mRy(ry),mRz(rz),mRx(rx))}

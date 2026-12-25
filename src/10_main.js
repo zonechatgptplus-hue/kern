@@ -9,7 +9,7 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextL
  if(raw<500){ftA+=(raw-ftA)*.05;if(++ftN>(ftA>34?18:45)){ftN=0;if(ftA>23&&qual>.42){qual=Math.max(.42,qual*(ftA>34?.74:.87));ftA=18;resizeGL()}}}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud()}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else AU.c?.resume?.()});addEventListener('pagehide',bye);
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();bye();$('bt').textContent='Видеопамять кончилась. Открой игру заново, прогресс сохранён';$('boot').hidden=false;$('boot').classList.remove('rdy');$('pb').hidden=true;$('start').hidden=true});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();bye();$('bt').textContent='Видеопамять кончилась. Открой игру заново, прогресс сохранён';$('boot').hidden=false;$('boot').classList.remove('rdy','bye');$('pb').hidden=true;$('start').hidden=true});
 const paint=()=>window.KERN_TEST?Promise.resolve():new Promise(r=>{let k=0;const f=()=>{if(!k++)r()};requestAnimationFrame(()=>setTimeout(f));setTimeout(f,120)});
 // Telegram Mini App: свой сейв на каждого игрока, весь экран, без случайного закрытия свайпом
 async function telegram(){if(!(window.TelegramWebviewProxy||/tgWebApp/.test(location.hash+location.search)))return;await new Promise(r=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=s.onerror=r;document.head.append(s);setTimeout(r,4000)});const t=window.Telegram?.WebApp;if(!t)return;try{t.ready();t.expand();t.setHeaderColor?.('#17131a');t.setBackgroundColor?.('#17131a');t.disableVerticalSwipes?.();t.enableClosingConfirmation?.();const id=t.initDataUnsafe?.user?.id;if(id)SAVE.key='kern.save.v1.'+id;for(const e of['viewportChanged','safeAreaChanged','contentSafeAreaChanged','fullscreenChanged'])t.onEvent?.(e,layout);layout()}catch(e){}}
@@ -21,7 +21,9 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
   const seenTr=(()=>{try{return localStorage.getItem('kern.tr')}catch(e){}})();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
   const go=()=>{if(!S.digs&&!seenTr)trailer();else toMenu();try{localStorage.setItem('kern.tr','1')}catch(e){}};
   SAVE.cloudInit().then(c=>{const ce=c?.s.era||0,le=S.era||0;if(c&&(ce>le||ce===le&&(c.s.t||0)>(S.t||0)+5)&&(mode==='menu'||mode==='boot')){loadWorld(c);SAVE.local();if(mode==='menu')toMenu()}});
-  $('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();$('boot').classList.add('go');setTimeout(()=>{$('boot').hidden=true;ident(go)},300)}
+  $('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();const b=$('bt');b.style.opacity=getComputedStyle(b).opacity;b.style.animation='none';b.offsetWidth;$('boot').classList.add('bye');b.style.opacity='';
+   // чёрный фон держим, пока первый кадр заставки не нарисован: меню под ним мелькать не должно
+   setTimeout(()=>{ident(go);requestAnimationFrame(()=>requestAnimationFrame(()=>{$('boot').hidden=true}))},300)}
  }catch(e){console.error(e);$('bt').hidden=false;$('bt').textContent='Не запустилось: '+String(e.message||e).slice(0,160)}}
 // штольни и пещеры нужны моделям подземелья до загрузки сейва
 function loadWorldLite(){genField()}

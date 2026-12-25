@@ -35,6 +35,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=ve
  else if(m==7){vec4 t=texture(uSg,vM.yz);al=t.rgb;ro=.7;}
  else if(m==8){ro=.28;float g=texture(uN,vL.xy*3.+vL.z).b;al*=.9+.2*g;}
  else if(m==9){vec3 fq=cross(dFdx(vP),dFdy(vP));N=normalize(vN);if(dot(fq,fq)>1e-12){fq=normalize(fq);if(dot(fq,uCam-vP)<0.)fq=-fq;N=normalize(fq*.55+N*.45+vec3(0,1e-4,0));}float g=texture(uN,vP.xz*.012).r;float s=smoothstep(.42,.6,N.y+ (vP.y-62.)*.010+(g-.5)*1.1);al=mix(al*(.6+.7*g),vec3(.78,.83,.9),s*step(8.,vP.y));sk=1.;}
+ else if(m==11){float g=texture(uN,vL.xy*7.+vL.zz*5.).b;al*=.90+.20*g;ro=.62;vec3 V=normalize(uCam-vP);em=al*vec3(.05,.014,.007)*(sk*.8+uHK.y*.04)*(1.-max(dot(N,V),0.)*.6);}
  else if(m==10){float g=texture(uN,vL.xy*9.+vL.zz*7.).b;al*=.7+.6*g;ro=.95;}
  vec3 c=lit(vP,N,al,ro,me,ao,sk)+em;c=fog(c,vP);o=vec4(c.r>=0.&&c.r<60.?min(c,vec3(40.)):al*.2,1.);}`);
 PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aA;layout(location=3)in vec3 aO;uniform mat4 uVP;out vec3 vP,vN,vA,vO;void main(){vP=aP;vN=aN;vA=aA;vO=aO;gl_Position=uVP*vec4(aP,1.);}`,

@@ -10,12 +10,12 @@ const UP={
  bag:{n:'Рюкзак',f:v=>v+' мест',v:[8,12,18,26,36,50],p:[90,420,1900,7500,26000]},
  bat:{n:'Аккумулятор',f:v=>v+' ед.',v:[100,160,250,380,560,800],p:[110,520,2300,8800,30000]},
  reach:{n:'Дальность копания',f:v=>v.toFixed(1).replace('.',',')+' м',v:[2.2,2.5,2.8,3.2,3.6,4],p:[150,650,2600,9000,26000]},
- light:{n:'Налобный фонарь',f:v=>'луч '+v+' м',v:[9,12,16,21,28],p:[200,950,4200,15000]},
+ light:{n:'Налобный фонарь',f:v=>v?'луч '+v+' м':'нет',v:[0,9,12,16,21,28],p:[70,200,950,4200,15000]},
  scan:{n:'Сканер',f:v=>v?v[0].toString().replace('.',',')+' м · '+v[1]+' с':'нет',v:[0,[2,2],[3.2,3],[4.5,4],[6,5],[8,6.5]],p:[300,1300,5200,17000,42000]},
  jet:{n:'Джетпак',f:v=>v?v[0].toString().replace('.',',')+' с тяги':'нет',v:[0,[1.3,5],[2.2,5.8],[3.4,6.6],[5,7.6],[7,8.8],[10,10.5]],p:[750,2600,7800,18000,34000,55000]}};
-const SCAN_E=5,LAMP_P=15;
+const SCAN_E=5,LAMP_P=15,LIGHT_E=[0,.5,.45,.4,.35,.3];// расход фонаря, единиц заряда в секунду
 let S;
-const newS=()=>({v:1,gen:1,seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
+const newS=()=>({v:2,lon:1,gen:1,seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
 const val=k=>UP[k].v[S.up[k]],bagMax=()=>val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length),price=i=>Math.round(info(i).v*bonus());
 // ───────── сохранение: браузер + личное облако страницы ─────────
 const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
@@ -28,7 +28,7 @@ const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
  t:0,tick(dt){this.t+=dt;if(this.t>12){this.t=0;this.local();this.k=(this.k||0)+1;if(this.k%5===0)this.cloud()}}};
 function rebin(i,y){const b=bin(IT.x[i],IT.y[i],IT.z[i]);if(binH[b]===i)binH[b]=IT.nx[i];else for(let e=binH[b];e>=0;e=IT.nx[e])if(IT.nx[e]===i){IT.nx[e]=IT.nx[i];break}IT.y[i]=y;const c=bin(IT.x[i],y,IT.z[i]);IT.nx[i]=binH[c];binH[c]=i;moved[i]=+y.toFixed(2)}
 // чистый мир под сохранение (или новый)
-function loadWorld(sv){digLog=[];seen.clear();falling.length=0;for(const k in moved)delete moved[k];genField();S=Object.assign(newS(),sv?.s||{});S.up=Object.assign(newS().up,sv?.s?.up||{});delete S.taken;delete S.moved;genItems(S.seed);
+function loadWorld(sv){digLog=[];seen.clear();falling.length=0;for(const k in moved)delete moved[k];genField();S=Object.assign(newS(),sv?.s||{});S.up=Object.assign(newS().up,sv?.s?.up||{});if(S.v<2){if(S.up.light>0)S.up.light++;S.v=2}/* v2: у фонаря появился уровень «нет» */delete S.taken;delete S.moved;genItems(S.seed);
  if(sv){const L=sv.log;for(let i=0;i+8<=L.length;i+=8){const o=L.slice(i,i+8);applyOp(decOp(o),false);digLog.push(o)}const t=sv.s.taken||'';if(sv.s.n===IT.n)for(let i=0;i<IT.n;i++)if(B64R[t[i/6|0]]>>(i%6)&1)IT.s[i]=T_GONE;for(const k in sv.s.moved||{})if(+k<IT.n)rebin(+k,sv.s.moved[k])}
  for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);dirty.clear();for(let i=0;i<CX*CY*CZ;i++)dirty.add(i);flushChunks();plantGrass();
  if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});shDirty=true}
@@ -104,6 +104,12 @@ function take(){if(!TG)return false;if(TG.k==='item'){const i=TG.i;if(S.bag.leng
  if(TG.k==='lamp'){S.lamps.splice(TG.i,1);S.nl++;AU.ui();return true}
  if(TG.k==='chest'){const i=TG.i,C=CHESTS[i];S.ch.push(i);C.o=0;AU.chest();if(!S.finds.includes(C.f))S.finds.push(C.f);const f=FINDS[C.f],m=f.v;S.money+=m;S.earn+=m;for(let k=0;k<26;k++)part([C.p[0]+rn(.3),C.p[1]+.4,C.p[2]+rn(.3)],[rn(.6),1+Math.random()*1.6,rn(.6)],1.3,.018,[2.4,1.5,.5],3,-.2,1);findCard(C.f,m);SAVE.local();return true}
  if(TG.k==='heart'){S.heart=1;P.fl=1.6;P.shake=1;AU.boom(1.2);AU.brand();for(let k=0;k<90;k++)part([HEART[0]+rn(.6),HEART[1]+rn(.6),HEART[2]+rn(.6)],[rn(4),rn(4),rn(4)],1.8,.05,[3,.9,.3],3.4,0,1);PL.forEach(l=>{if(l.heart)l.c=[1.4,.35,.12]});bigNote('Сердце горы у тебя','Подними его наверх, к мастерской');SAVE.local();return true}return false}
+// ───────── налобный фонарь: куплен, включён и есть заряд ─────────
+const HL={k:0,out:0,warn:0};
+function toggleLight(){if(!S.up.light){say('Фонарь продаётся в мастерской за '+UP.light.p[0]);return AU.no()}S.lon=S.lon?0:1;AU.noise(2600,3,.12,.04);AU.tone(S.lon?900:520,.05,.12);if(S.lon&&S.en<=0)say('Заряд кончился');SAVE.local()}
+// тратит заряд только под землёй и только когда светит; на паузе, в меню и в мастерской stepGame не идёт
+function stepLight(dt,d){const on=S.up.light>0&&S.lon;if(on&&S.en>0&&d>1&&P.sky<.62){S.en=Math.max(0,S.en-LIGHT_E[S.up.light]*dt);if(S.en<=0&&!HL.out){HL.out=1;say('Заряд кончился',3.5);AU.no()}else if(S.en<10&&!HL.warn){HL.warn=1;say('Фонарь садится. Осталось 10 единиц заряда',3)}}if(S.en>12)HL.warn=0;if(S.en>0)HL.out=0;
+ let k=on&&S.en>0?1:0;if(k&&S.en<10){const e=S.en/10,q=Math.sin(T0*31)*Math.sin(T0*13.7)*Math.sin(T0*5.3);k=(.30+.55*e)*(q>.30-.18*(1-e)?.18:1-.10*Math.abs(Math.sin(T0*23)))}HL.k+=(k-HL.k)*Math.min(1,dt*(S.en<10?40:14))}
 let sw=null,swAnim=0;
 function stepAct(dt){const T=TOOLS[S.tool];IN.actT-=dt;const mot=S.tool>=3;AU.set(AU.drill||{gain:{setTargetAtTime(){}}},mot&&IN.act&&S.en>0&&mode==='play'?(.05+.03*(S.tool-3)):0,.05);if(AU.c&&AU.dro)AU.dro.frequency.setTargetAtTime([0,0,0,46,110,240][S.tool]*(TG?.k==='rock'?.8:1.1),AU.c.currentTime,.05);
  if(sw){sw.t+=dt;if(!sw.h&&sw.t>=sw.d*.42){sw.h=true;if(TG&&TG.k==='rock'){if(S.en<T.e){if(!sw.w){say('Заряд кончился. Подзарядись в мастерской',3);AU.no()}}else{const g=bite(TG.p,TG.d,TG.n,P.p[1]);if(g>0){S.en=Math.max(0,S.en-T.e);S.digs++;P.shake=Math.max(P.shake,mot?.10:.2)}}}else{AU.noise(1100,.6,.05,.12);if(!TG&&P.pitch<-.2)say('Далеко. Подойди ближе или опусти прицел')}}if(sw.t>=sw.d)sw=null}
@@ -120,12 +126,12 @@ function toVit(i){const q=info(i),o=S.vit[q.t];S.bag=S.bag.filter(b=>b!==i);if(o
 const nearShop=()=>Math.hypot(P.p[0]-SHOP[0],P.p[2]-SHOP[2]-2.6)<4.6&&P.p[1]>-1.5,nearVit=()=>Math.hypot(P.p[0]-VITR[0],P.p[2]-VITR[2]-1)<2.7&&P.p[1]>-1.5;
 function goal(){if(S.heart===1)return{t:'Отнеси Сердце в мастерскую',p:[SHOP[0],0,SHOP[2]+3]};if(S.bag.length>=bagMax()||(S.en<TOOLS[S.tool].e&&P.p[1]<1))return{t:S.bag.length>=bagMax()?'Рюкзак полон, пора наверх':'Заряд кончился, пора наверх',p:[SHOP[0],0,SHOP[2]+3]};
  if(S.digs<3)return{t:'Копай землю под ногами'};if(!S.sold&&S.bag.length<3)return{t:'Найди три камня: '+S.bag.length+' из 3'};if(!S.sold)return{t:'Продай добычу в мастерской',p:[SHOP[0],0,SHOP[2]+3]};
- for(let i=0;i<3;i++)if(!S.ch.includes(i))return{t:ADITS[i].n,d:-ADITS[i].y-.5,p:[ADITS[i].p[2][0],ADITS[i].y,ADITS[i].p[2][1]]};if(!S.heart)return{t:'Сердце горы',d:58,p:HEART};return{t:'Собери витрину: '+(Object.keys(S.vit).length+S.finds.length)+' из 18'}}
+ if(!S.up.light)return{t:'Купи фонарь, внизу темно · '+UP.light.p[0],p:[SHOP[0],0,SHOP[2]+3]};for(let i=0;i<3;i++)if(!S.ch.includes(i))return{t:ADITS[i].n,d:-ADITS[i].y-.5,p:[ADITS[i].p[2][0],ADITS[i].y,ADITS[i].p[2][1]]};if(!S.heart)return{t:'Сердце горы',d:58,p:HEART};return{t:'Собери витрину: '+(Object.keys(S.vit).length+S.finds.length)+' из 18'}}
 let lastL=null,drip=0;
 function stepGame(dt){S.t+=dt;const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n;i++)stepPlayer(dt/n);follow(dt);TG=aim();stepAct(dt);if(scanT>0)scanT-=dt;S.pos=P.p.map(v=>+v.toFixed(2));S.yaw=+P.yaw.toFixed(3);S.pitch=+P.pitch.toFixed(3);
  const d=Math.max(0,H(P.p[0],P.p[2])-P.p[1]);if(d>S.maxD){S.maxD=+d.toFixed(1)}const L=layerAt(d);if(d>.8&&L!==lastL&&L.y>(S.lay||0)){S.lay=L.y;bigNote(L.n,'Глубина '+L.y+' м');AU.boom(.35)}lastL=L;
  ADITS.forEach((A,i)=>{if(!(S.ad>>i&1)&&Math.abs(P.p[1]-A.y)<1.2){for(let s=0;s<A.p.length;s++)if(Math.hypot(P.p[0]-A.p[s][0],P.p[2]-A.p[s][1])<4){S.ad|=1<<i;bigNote(A.n,['Дед начал отсюда','Здесь он услышал гул','Дальше он не прошёл'][i]);break}}});
- if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&AU.bird()}
+ stepLight(dt,d);if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&AU.bird()}
  if(d>49&&!S.heart){P.hb=(P.hb||0)-dt;const q=Math.hypot(P.p[0]-HEART[0],P.p[1]-HEART[1],P.p[2]-HEART[2]);if(P.hb<0){P.hb=1.15;AU.beat(clamp(1.1-q/18,.08,1))}}}
 // частицы, осколки, падающие камни
 function stepFx(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;if(q.l<=0){parts[i]=parts[parts.length-1];parts.pop();continue}q.v[1]-=q.g*dt*9;const k=Math.exp(-dt*(q.ad?.6:2.2));q.v=mul(q.v,k);q.p=add(q.p,mul(q.v,dt));q.s+=q.gr*dt}
