@@ -1,6 +1,7 @@
 // ───────── главный цикл ─────────
 let last=0,ftA=16,ftN=0;
-function update(dt){if(mode==='trailer'&&CN)stepCine(dt);else if(mode==='play')stepGame(dt);if(mode==='photo')stepPhoto(dt);else
+function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.error(e);if(CN)endCine(true)}}// сбой в ролике ведёт дальше, а не в чёрный экран
+ else if(mode==='play')stepGame(dt);if(mode==='photo')stepPhoto(dt);else
  if(mode==='menu'||mode==='boot'){const a=T0*.03,asp=W/HH;view.m=lookAt([9.5+Math.sin(a)*2,2.5+Math.sin(a*1.7)*.4,-9.5],[asp>1.2?-3.5:0,3.1,-25]);view.fov=(asp>1.2?52:70)*Math.PI/180;view.tool=-1;view.dim=1}
  else if(mode!=='trailer'){const e=eye(),s=P.shake*.011,q=T0*46;P.rl=(P.rl||0)+(-IN.mx*.010-(P.rl||0))*Math.min(1,dt*8);view.m=mmm(mT(...e),mRy(P.yaw+Math.sin(q)*s),mRx(P.pitch+Math.sin(q*1.31+1)*s),mRz(P.rl));view.tool=P.arm?6:S.tool;view.toolM=toolPose(view.tool,mode==='play'?dt:0,P.g&&Math.hypot(IN.mx,IN.my)>.1);view.dim=1;hud()}
  stepFx(dt);const pl=mode==='play'||mode==='photo';AU.set(AU.wind||{},(pl||mode==='menu')?.05+.10*skyS:.03,.6);AU.set(AU.drone||{},(1-skyS)*(pl||mode==='trailer'?.055:0),.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
@@ -18,9 +19,9 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
  try{layout();await bar(6);await telegram();shaders();initGL();await bar(22);
   try{await Promise.race([document.fonts?.load('900 90px Unbounded','МАСТЕРСКАЯ'),new Promise(r=>setTimeout(r,window.KERN_TEST?1:1800))])}catch(e){}
   const loc=hot?.s?hot:SAVE.readLocal();setSite(loc?.s?.site===2?2:1);loadWorldLite();await bar(48);buildMeshes();if(SITE===2)needCamp();SIGN=signTex();buildShop();identBuild();await bar(72);loadWorld(loc);await bar(96);
-  const seenTr=(()=>{try{return localStorage.getItem('kern.tr')}catch(e){}})();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
+  const seenTr=trSeen();$('pb').lastElementChild.style.height='100%';$('pb').dataset.ok=1;$('sgw').innerHTML=wordSVG();$('bt').textContent='Нажми на экран';$('boot').classList.add('rdy');view.cut=true;if(!window.KERN_TEST)requestAnimationFrame(frame);
   // первый в жизни ролик идёт целиком. Если игру закрыли на середине, в следующий раз он покажется снова, но уже с кнопкой «Пропустить»
-  const go=()=>{if(S.digs||seenTr==='1')return toMenu();trailer(seenTr==null);try{localStorage.setItem('kern.tr','0')}catch(e){}};
+  const go=()=>{if(S.digs||seenTr==='1')return toMenu();trSeen('0');try{trailer(seenTr==null)}catch(e){console.error(e);CN?endCine(true):toMenu()}};
   SAVE.cloudInit().then(c=>{const ce=c?.s.era||0,le=S.era||0;if(c&&(ce>le||ce===le&&(c.s.t||0)>(S.t||0)+5)&&(mode==='menu'||mode==='boot')){for(const n in c.pk||{})try{localStorage.setItem(packKey(n),c.pk[n])}catch(e){}loadWorld(c);SAVE.local();if(mode==='menu')toMenu()}});
   $('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();const b=$('bt');b.style.opacity=getComputedStyle(b).opacity;b.style.animation='none';b.offsetWidth;$('boot').classList.add('bye');b.style.opacity='';
    // чёрный фон держим, пока первый кадр заставки не нарисован: меню под ним мелькать не должно
