@@ -36,7 +36,7 @@ function setU(P,o){for(const k in o){const u=P.u[k];if(!u)continue;const v=o[k];
 const buf=(d,t=gl.ARRAY_BUFFER,h=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,h);return b};
 
 // ───────── построитель геометрии: pos3 nrm3 col3 mat uv ─────────
-const M={matte:0,wood:1,metal:2,crystal:3,leaf:4,glow:5,rock:6,sign:7,plastic:8,mount:9,cloth:10,skin:11,slv:12};
+const M={matte:0,wood:1,metal:2,crystal:3,leaf:4,glow:5,rock:6,sign:7,plastic:8,mount:9,cloth:10,skin:11,slv:12,paint:13,glv:14,rub:15,scr:16};
 class Geo{
  constructor(){this.v=[];this.i=[];this.m=I4();this.st=[]}
  push(m){this.st.push(this.m);this.m=mm(this.m,m);return this}pop(){this.m=this.st.pop();return this}
@@ -79,7 +79,7 @@ function nets(fn,mn,mx,c){const n=[0,1,2].map(a=>Math.ceil((mx[a]-mn[a])/c)+1),[
   Q(S[at(i+1,j,k)]>0,id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)]);Q(S[at(i,j+1,k)]>0,id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)]);Q(S[at(i,j,k+1)]>0,id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)])}
  return{p,n:nn,i:ix}}
 // меш + экземпляры (матрица 3×4 + оттенок и доля дневного света)
-function mesh(g,max=1){const vb=buf(new Float32Array(g.v)),ib=buf(g.n>65535?new Uint32Array(g.i):new Uint16Array(g.i),gl.ELEMENT_ARRAY_BUFFER),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+function mesh(g,max=1){gl.bindVertexArray(null);const vb=buf(new Float32Array(g.v)),ib=buf(g.n>65535?new Uint32Array(g.i):new Uint16Array(g.i),gl.ELEMENT_ARRAY_BUFFER),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
  [[0,3,0],[1,3,12],[2,3,24],[3,3,36]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,48,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
  const d=new Float32Array(max*16),nb=buf(d,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(5+i);gl.vertexAttribPointer(5+i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(5+i,1)}gl.bindVertexArray(null);
  return{va,nb,d,max,c:g.i.length,t:g.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,dirty:true}}

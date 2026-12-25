@@ -7,10 +7,10 @@ const devCfg=()=>{try{localStorage.setItem('kern.adm',JSON.stringify({en:ADM.en,
 // перед первым вмешательством честный прогресс откладывается, его можно вернуть
 const devBak=()=>{try{return JSON.parse(localStorage.getItem(SAVE.key+'.bak'))}catch(e){return null}};
 function devKeep(){if(devBak())return;try{localStorage.setItem(SAVE.key+'.bak',JSON.stringify({s:SAVE.obj(),log:digLog.join(''),at:Date.now()}))}catch(e){}}
-const DEV_UP=[['tool','Инструмент',()=>TOOLS.length-1],...Object.keys(UP).map(k=>[k,UP[k].n,()=>UP[k].p.length])];
+const DEV_UP=[['tool','Инструмент',()=>TOOLS.length-1],['tl','Улучшения инструмента',()=>TL_M],...Object.keys(UP).map(k=>[k,UP[k].n,()=>UP[k].p.length])];
 const DEV_GO=[['Наверх',null],['10 м',()=>pathAt(ADITS[0],.4)],['15 м',()=>CAVES[0].c],['25 м',()=>pathAt(ADITS[1],.4)],['30 м',()=>CAVES[2].c],['41 м',()=>pathAt(ADITS[2],.4)],['48 м',()=>CAVES[4].c],['Сердце',()=>add(HEART,[0,0,3])]];
 let devBack='pause';
-function openDev(keep){const top=keep?$('sheet').querySelector('.scr')?.scrollTop||0:0,b=devBak(),lv=k=>k==='tool'?S.tool:S.up[k],B=(d,t,c='')=>`<button class="dv ${c}" data-d="${d}">${t}</button>`;
+function openDev(keep){const top=keep?$('sheet').querySelector('.scr')?.scrollTop||0:0,b=devBak(),lv=k=>k==='tool'?S.tool:k==='tl'?S.tl[S.tool]:S.up[k],B=(d,t,c='')=>`<button class="dv ${c}" data-d="${d}">${t}</button>`;
  pan('Разработчик',`<div class="scr dvs"><h3>Золото</h3><div class="dr">${[100,1000,10000,100000,1000000].map(n=>B('m:'+n,'+'+nf(n))).join('')}${B('m:0','Обнулить','w')}</div>
  <h3>Режимы</h3><div class="dr">${B('t:en','Бесконечный заряд',ADM.en?'on':'')}${B('t:bag','Бездонный рюкзак',ADM.bag?'on':'')}</div>
  <h3>Прокачка</h3>${DEV_UP.map(([k,n,mx])=>`<div class="dl"><span>${n}</span>${B('d:'+k,'−')}<b>${lv(k)} из ${mx()}</b>${B('u:'+k,'+')}</div>`).join('')}<div class="dr">${B('max','Всё на максимум')}${B('min','Всё с нуля','w')}</div>
@@ -23,8 +23,8 @@ function devDo(d,el){if(!ADM.on)return;const[c,a]=d.split(':');if(c==='restore'|
  if(c!=='restore'&&c!=='forget'&&c!=='t')devKeep();
  if(c==='m')S.money=+a?Math.min(1e12,S.money+ +a):0;
  else if(c==='t'){ADM[a]=!ADM[a];devCfg()}
- else if(c==='u'||c==='d'){const mx=DEV_UP.find(q=>q[0]===a)[2](),v=clamp((a==='tool'?S.tool:S.up[a])+(c==='u'?1:-1),0,mx);a==='tool'?S.tool=v:S.up[a]=v;S.en=Math.min(enMax(),a==='bat'?enMax():S.en)}
- else if(c==='max'||c==='min'){const f=c==='max';S.tool=f?TOOLS.length-1:0;for(const k in UP)S.up[k]=f?UP[k].p.length:0;S.en=enMax()}
+ else if(c==='u'||c==='d'){const mx=DEV_UP.find(q=>q[0]===a)[2](),v=clamp((a==='tool'?S.tool:a==='tl'?S.tl[S.tool]:S.up[a])+(c==='u'?1:-1),0,mx);a==='tool'?S.tool=v:a==='tl'?S.tl[S.tool]=v:S.up[a]=v;S.en=Math.min(enMax(),a==='bat'?enMax():S.en)}
+ else if(c==='max'||c==='min'){const f=c==='max';S.tool=f?TOOLS.length-1:0;S.tl=S.tl.map(()=>f?TL_M:0);for(const k in UP)S.up[k]=f?UP[k].p.length:0;S.en=enMax()}
  else if(c==='g'){if(a==='dyn')S.dyn+=3;else if(a==='lamp')S.nl+=10;else if(a==='heart'){S.heart=1}else{let n=0;for(let i=IT.n-1;i>=0&&n<5;i--)if(isGeo(i)&&IT.s[i]!==T_GONE&&!seen.has(i)){IT.s[i]=T_GONE;S.stash.push(i);n++}}}
  else if(c==='j'){const q=DEV_GO[+a][1];let p=q?q().slice():[0,H(0,8)+.1,8];if(q){let k=0;while(k++<90&&D(p[0],p[1]-.06,p[2])<0)p[1]-=.06}P.p=p;P.v=[0,0,0];P.e=null;P.tr=[];P.sl=0;S.pos=p.map(v=>+v.toFixed(2));view.cut=true;SAVE.local();$('menu').hidden=true;closeSheet();if(mode!=='play')startPlay();return}
  else if(c==='skins'){S.sk=skAll().map(q=>q[0])}
