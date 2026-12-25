@@ -54,6 +54,14 @@ function digOp(x,y,z,r,clip){const a=clamp(Math.round((x+20)/40*1023),0,1023),b=
 const applyOp=(o,mark)=>{const R=o[3]*.05+.05,Y=o[2]/2047*64-62;return carve(o[0]/1023*40-20,Y,o[1]/1023*40-20,R,o[4]===63?-1e9:Y-(o[4]/62*2-1)*R,mark)};
 const encOp=o=>{const hi=o[0]*2048+o[1]*2+(o[2]>>10),lo=((o[2]&1023)<<11)|(o[3]<<6)|o[4];let s='';for(let i=3;i>=0;i--)s+=B64[Math.floor(hi/64**i)%64];return s.slice(0,4)+B64[lo>>18&7|0]+B64[lo>>12&63]+B64[lo>>6&63]+B64[lo&63]};
 const decOp=s=>{let hi=0;for(let i=0;i<4;i++)hi=hi*64+B64R[s[i]];const lo=B64R[s[4]]*262144+B64R[s[5]]*4096+B64R[s[6]]*64+B64R[s[7]];return[Math.floor(hi/2048),Math.floor(hi/2)%1024,((hi&1)<<10)|(lo>>11),lo>>6&31,lo&63]};
+// выемка-ящик: два кода подряд с нулевым радиусом. Первый и второй угол, поворот вокруг вертикали
+function carveBox(A,B,f,mark){const c=Math.cos(f),s=Math.sin(f),fr=p=>[p[0]*c-p[2]*s,p[1],p[0]*s+p[2]*c],a=fr(A),b=fr(B),m=[0,1,2].map(i=>(a[i]+b[i])/2),h=[0,1,2].map(i=>Math.abs(a[i]-b[i])/2),X=m[0]*c+m[2]*s,Z=-m[0]*s+m[2]*c,ex=Math.abs(h[0]*c)+Math.abs(h[2]*s)+.95,ez=Math.abs(h[0]*s)+Math.abs(h[2]*c)+.95,ey=h[1]+.95,i0=Math.max(2,Math.ceil((X-ex-OX)/CE)),i1=Math.min(NX-3,Math.floor((X+ex-OX)/CE)),j0=Math.max(7,Math.ceil((m[1]-ey-OY)/CE)),j1=Math.min(NY-1,Math.floor((m[1]+ey-OY)/CE)),k0=Math.max(2,Math.ceil((Z-ez-OZ)/CE)),k1=Math.min(NZ-3,Math.floor((Z+ez-OZ)/CE));let n=0;
+ for(let j=j0;j<=j1;j++){const dy=Math.abs(OY+j*CE-m[1])-h[1];if(dy>=1)continue;for(let k=k0;k<=k1;k++){const z=OZ+k*CE;let o=fi(i0,j,k);for(let i=i0;i<=i1;i++,o++){const x=OX+i*CE,dx=Math.abs(x*c-z*s-m[0])-h[0],dz=Math.abs(x*s+z*c-m[2])-h[2];if(dx>=1||dz>=1)continue;let v=Math.hypot(Math.max(dx,0),Math.max(dy,0),Math.max(dz,0))+Math.min(Math.max(dx,dy,dz),0);if(v>=1)continue;v*=127;if(v<F[o]){if(F[o]>0)n+=(F[o]-Math.max(v,0))/127*(v<0?1:.3);F[o]=v<-127?-127:v}}}}
+ if(mark&&n>0)markDirty(i0,j0,k0,i1,j1,k1);return n}
+const opP=o=>[o[0]/1023*40-20,o[2]/2047*64-62,o[1]/1023*40-20],opB=(p,f)=>{const o=digOp(...p,.1,-1e9);o[3]=0;o[4]=f;return o};
+function digBox(A,B,f=0){P.sl=0;const q=clamp(Math.round(f/Math.PI*63),0,63),a=opB(A,q),b=opB(B,q),n=carveBox(opP(a),opP(b),q/63*Math.PI,true);if(n>.02)digLog.push(encOp(a),encOp(b));return n}
+// повтор раскопок из сохранения
+function replay(L){let a=null;for(let i=0;i+8<=L.length;i+=8){const s=L.slice(i,i+8),o=decOp(s);digLog.push(s);if(o[3])applyOp(o,false);else if(a){carveBox(opP(a),opP(o),o[4]/63*Math.PI,false);a=null}else a=o}}
 function dig(x,y,z,r,clip){P.sl=0;const o=digOp(x,y,z,r,clip),n=applyOp(o,true);if(n>.02)digLog.push(encOp(o));return n}
 // ───────── сетка чанка ─────────
 const chunks=new Array(CX*CY*CZ).fill(null),SS=new Int8Array(18*18*18),VI=new Int32Array(17*17*17),VB=new Float32Array(4913*12),IB=new Uint16Array(4096*18);
@@ -115,7 +123,8 @@ const T_GONE=1,T_LOOSE=2;
 const bin=(x,y,z)=>clamp((x+20)/2|0,0,19)+20*(clamp((z+20)/2|0,0,19)+20*clamp((y+62)/2|0,0,30));
 // Вторая раскладка руды. Номера старых камней менять нельзя: по ним записаны сохранения.
 // Поэтому лишнее в каждом слое меняет вид на месте, а недостающее дописывается жилами в конец списка.
-function layOre(L,seed,free){const R=rngOf(seed+4242),V=38*38,sz=(t,k)=>lerp(TYPES[t].r[0],TYPES[t].r[1],k*k*.75+k*.25),turn=(l,t)=>{if(l[4]===t)return;l[6]=l[3];l[7]=l[4];l[4]=t;l[3]=sz(t,R())};
+let TY1=TYPES.slice(),DP1=null;// виды и слои, по которым считается раскладка
+function layOre(L,seed,free){const DEPTH=DP1,R=rngOf(seed+4242),V=38*38,sz=(t,k)=>lerp(TY1[t].r[0],TY1[t].r[1],k*k*.75+k*.25),turn=(l,t)=>{if(l[4]===t)return;l[6]=l[3];l[7]=l[4];l[4]=t;l[3]=sz(t,R())};
  const by=DEPTH.map(()=>[]);L.forEach((l,i)=>{const d=-l[1],b=DEPTH.findIndex(q=>d<q[1]);by[b<0?DEPTH.length-1:b].push(i)});
  DEPTH.forEach(([a,c,dn,sh],b)=>{const tot=Math.round(V*(c-a)*dn),geo=a<2?0:Math.round(tot/GEO_EVERY),sum=sh.reduce((x,y)=>x+y,0),q=[...Array(10)].map((_,t)=>Math.round((tot-geo)*(sh[t]||0)/sum));q.push(geo);
   const ix=by[b];for(let i=ix.length-1;i>0;i--){const j=R()*(i+1)|0;[ix[i],ix[j]]=[ix[j],ix[i]]}
@@ -125,7 +134,7 @@ function layOre(L,seed,free){const R=rngOf(seed+4242),V=38*38,sz=(t,k)=>lerp(TYP
   for(let t=0;t<q.length;t++){let g=0;while(q[t]>0&&g++<9000){let x=R()*37-18.5,y=-lerp(a,c,R()),z=R()*37-18.5,d=norm([R()-.5,(R()-.5)*.7,R()-.5]);const m=t===0||t===10?1:R()<.3?1:3+(R()*5|0);for(let i=0;i<m&&q[t]>0;i++){const h=H(x,z);let Y=Math.min(y,h-.35);if(Math.abs(x)<18.6&&Math.abs(z)<18.6&&Y>-59.6&&-Y>=a&&-Y<c&&free(x,Y,z)){L.push([x,Y,z,sz(t,R()),t,R()*1e6|0]);q[t]--}const s=.5+R()*.55;x+=d[0]*s;y+=d[1]*s;z+=d[2]*s;d=norm(add(d,[(R()-.5)*.8,(R()-.5)*.6,(R()-.5)*.8]))}}}})}
 // камни из старых сохранений (в рюкзаке, на витрине, уже откопанные) остаются тем, чем были
 function keepOld(ids){for(const i of ids)if(i<IT.n1){IT.t[i]=IT.t0[i];IT.r[i]=IT.r0[i]}}
-function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0;
+function genItems(seed){DP1=SITES[SITE].depth0||DEPTH;const TYPES=TY1,R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0;
  const put1=(t,x,y,z)=>{const T=TYPES[t];if(Math.abs(x)>18.6||Math.abs(z)>18.6)return;const h=H(x,z);if(y>h-.35)y=h-.35-R()*.5;if(y<-59.6)return;if(!free(x,y,z))return;const k=R();L.push([x,y,z,lerp(T.r[0],T.r[1],k*k*.75+k*.25),t,R()*1e6|0])};
  const dep=T=>{const a=R();const[lo,hi]=T.d;return R()<.75?T.pk+(a+R()-1)*(a<.5?T.pk-lo:hi-T.pk):lerp(lo,hi,R())};
  TYPES.forEach((T,t)=>{if(!t){for(let i=0;i<T.cnt*K_STONE;i++)put1(0,R()*38-19,-lerp(.3,59.5,Math.pow(R(),.85)),R()*38-19);return}
@@ -137,7 +146,7 @@ function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0
  IT.n0=L.length;put1(10,.75,-2.35,4.5);put1(10,-2.1,-4.2,6.4);for(let i=0;i<760;i++)put1(10,R()*37-18.5,-lerp(3,59.4,R()),R()*37-18.5);
  IT.n1=L.length;layOre(L,seed,free);
  const n=IT.n=L.length;for(const k of['x','y','z','r'])IT[k]=new Float32Array(n);IT.t=new Uint8Array(n);IT.s=new Uint8Array(n);IT.sk=new Float32Array(n).fill(-1);IT.seed=new Uint32Array(n);IT.nx=new Int32Array(n);binH=new Int32Array(BN[0]*BN[1]*BN[2]).fill(-1);IT.t0=new Uint8Array(n);IT.r0=new Float32Array(n);
- L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];IT.r0[i]=l[6]??l[3];IT.t0[i]=l[7]??l[4];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i})}
+ L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];IT.r0[i]=l[6]??l[3];IT.t0[i]=l[7]??l[4];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i});IT.o1=IT.t.slice();if(SITE===2)ore2()}
 function itemsNear(x,y,z,r,all){const o=[],f=(v,a,m)=>clamp((v-a)/2|0,0,m-1);for(let j=f(y-r,-62,31);j<=f(y+r,-62,31);j++)for(let k=f(z-r,-20,20);k<=f(z+r,-20,20);k++)for(let i=f(x-r,-20,20);i<=f(x+r,-20,20);i++)for(let e=binH[i+20*(k+20*j)];e>=0;e=IT.nx[e])if(all||IT.s[e]!==T_GONE)o.push(e);return o}
 // вес, чистота и цена образца
 // i — номер камня или готовая карточка образца, привезённого с другого участка

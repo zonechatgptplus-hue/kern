@@ -5,13 +5,15 @@ const HP={m:{n:'Михалыч',s:'Сосед деда. Копает не спе
  g:{n:'Гена',s:'Тридцать лет в шахте. Берёт твёрдую породу и не жалуется.',p:20000,q:6,lo:1000,hi:4000,say:['Гранит? Нормально, мягкий.','Без каски не лезь.','Я в девяностых и не такое копал.','Крепь ставь. А, тут без крепи? Ну ладно.','Меньше говоришь, больше камня.']}},HK=Object.keys(HP),
  CGR={pk:{n:'Кирка',p:[800,2500,8000,20000]},bg:{n:'Рюкзак',p:[500,1500,5000]},bt:{n:'Аккумулятор',p:[500,1500,5000]},hl:{n:'Каска с фонарём',p:[600]}},
  HD=[6,10,18,28,40],HSW=[10,8,6,5,4],HBAG=[8,14,22,32],HBAT=[70,110,160,220],HS5=200,HCAP=3,HDP={m:[2.5,-23.2],r:[3.5,-23.4],g:[-2.7,-23.3]};
-const crewN=()=>HK.filter(k=>S?.crew?.[k]).length,hpP=(k,g)=>CGR[g].p[S.crew[k][g]]*HP[k].q,hpPay=k=>{const c=S.crew[k];return c.n>=HS5?50:40},
+// в карьере другие деньги: доля растёт вместе с твоим инструментом, люди и снаряга стоят в двадцать раз дороже
+const CF2=[.25,.8,2,5,13,38],cwK=()=>SITE===2?CF2[S.t2]:1,cwP=()=>SITE===2?20:1,hpHire=k=>HP[k].p*cwP(),hpMax=c=>SITE===2?Math.min(HD[c.pk],(LAYERS[T2[S.t2].rch+1]?.y??60)-1):HD[c.pk];
+const crewN=()=>HK.filter(k=>S?.crew?.[k]).length,hpP=(k,g)=>CGR[g].p[S.crew[k][g]]*HP[k].q*cwP(),hpPay=k=>{const c=S.crew[k];return c.n>=HS5?50:40},
  // доход игроку за 5 минут: растёт со снарягой, доля 50% даёт ещё четверть
- hpRate=k=>{const c=S.crew[k],w=.55*Math.min(c.hl?4:1,c.pk)/4+.2*c.bg/3+.2*c.bt/3+.05*c.hl;return HP[k].lo*Math.pow(HP[k].hi/(1.25*HP[k].lo),w)*(c.n>=HS5?1.25:1)},
+ hpRate=k=>{const c=S.crew[k],w=.55*Math.min(c.hl?4:1,c.pk)/4+.2*c.bg/3+.2*c.bt/3+.05*c.hl;return cwK()*HP[k].lo*Math.pow(HP[k].hi/(1.25*HP[k].lo),w)*(c.n>=HS5?1.25:1)},
  boxCap=()=>Math.round(HK.reduce((s,k)=>s+(S.crew[k]?hpRate(k):0),0)*HCAP);
 // кирка помощника всегда хотя бы на ступень слабее твоей, глубже 10 метров без каски нельзя
-function hpWhy(k,g){const c=S.crew[k];if(c[g]>=CGR[g].p.length)return'Лучше нет';if(g==='pk'){if(c.pk+1>S.tool-1)return'Сначала купи себе мощнее';if(c.pk+1>1&&!c.hl)return'Сначала каску'}return''}
-function crewHire(k){if(S.crew[k]||S.money<HP[k].p)return AU.no();S.money-=HP[k].p;S.crew[k]={pk:0,bg:0,bt:0,hl:0,n:0,acc:0,mine:null};needCrew();hrNew(k);AU.buy();vib('ok');SAVE.local()}
+function hpWhy(k,g){const c=S.crew[k];if(c[g]>=CGR[g].p.length)return'Лучше нет';if(g==='pk'){if(c.pk+1>(SITE===2?S.t2+1:S.tool-1))return'Сначала купи себе мощнее';if(c.pk+1>1&&!c.hl)return'Сначала каску'}return''}
+function crewHire(k){if(S.crew[k]||S.money<hpHire(k))return AU.no();S.money-=hpHire(k);S.crew[k]={pk:0,bg:0,bt:0,hl:0,n:0,acc:0,mine:null};needCrew();hrNew(k);AU.buy();vib('ok');SAVE.local()}
 function crewGear(k,g){const p=hpP(k,g);if(hpWhy(k,g)||S.money<p)return AU.no();S.money-=p;S.crew[k][g]++;AU.buy();SAVE.local()}
 function boxTake(){const m=Math.floor(S.box);if(m<1)return AU.no();S.box-=m;S.money+=m;S.earn+=m;BOXF=0;AU.coin(8);SAVE.local();return m}
 let BOXF=0,HLOG=[];
@@ -25,9 +27,9 @@ const solid=(x,y,z)=>D(x,y,z)>.15;
 function hpSpot(k){for(let i=0;i<90;i++){const e=i<45?1:i<70?.55:.2,x=(Math.random()-.5)*33,z=(Math.random()-.5)*33;if(inBox(x,z)||Math.hypot(x,z-7)<5.5||Math.abs(x)<3.6&&z<-10||Math.hypot(x-P.p[0],z-P.p[2])<6)continue;if(HK.some(q=>q!==k&&S.crew[q]?.mine&&len(sub(mP(S.crew[q].mine,0),[x,mP(S.crew[q].mine,0)[1],z]))<7*e))continue;const y=H(x,z);if(![.4,1.2,2.4].every(d=>solid(x,y-d,z)))continue;let ok=1;for(let a=0;a<8&&ok;a++)if(!solid(x+Math.cos(a*.785)*2.4*e,H(x+Math.cos(a*.785)*2.4*e,z+Math.sin(a*.785)*2.4*e)-.6,z+Math.sin(a*.785)*2.4*e))ok=0;if(!ok)continue;
   const m={st:SITE,p:[],h:Math.atan2(-x,-z)+rn(1),tr:(Math.random()<.5?-1:1)*(.05+Math.random()*.15),end:0};mAdd(m,[x,y,z]);return m}return null}
 // куда вести ход дальше: вниз до своей глубины, потом ровно. Пустоты, игрока, тайники и Сердце обходит
-function hpNext(k){const c=S.crew[k],m=c.mine,q=mP(m,mN(m)-1),dep=H(q[0],q[2])-q[1],mx=Math.min(HD[c.pk],c.hl?99:10)-1;if(mN(m)>24+mx*3.3)return null;for(const da of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2]){const h=m.h+m.tr+da,sx=Math.sin(h),sz=Math.cos(h),dy=dep<mx?-.32:rn(.05),n=[q[0]+sx*.72,q[1]+dy,q[2]+sz*.72];if(Math.max(Math.abs(n[0]),Math.abs(n[2]))>17.7||n[1]<-58)continue;const sh=dep<2.4;
-   if(!solid(n[0],n[1]-.4,n[2])||!solid(n[0]+sx*.5,n[1]+(sh?.15:.8),n[2]+sz*.5)||!solid(n[0]+sx*1.1,n[1]+(sh?0:.8),n[2]+sz*1.1))continue;if(len(sub(n,P.p))<2.6)return'wait';if(len(sub(n,HEART))<6||CHESTS.some(t=>len(sub(n,t.p))<2.4)||S.lamps.some(t=>len(sub(n,t))<1.8))continue;return{n,h}}return null}
-function hpDig(k,r,o){const c=S.crew[k],m=c.mine,n=o.n,cen=[n[0],n[1]+.86,n[2]],far=len(sub(cen,P.p)),sl=P.sl;dig(...cen,.95,n[1]);for(const q of crumbs(...cen,.95))dig(...q,-1e9);if(far>3.5)P.sl=sl;refreshItems(...cen,1.6);if(H(n[0],n[2])-n[1]<2.4)cutGrass(n[0],n[2],1.05);
+function hpNext(k){const c=S.crew[k],m=c.mine,q=mP(m,mN(m)-1),dep=H(q[0],q[2])-q[1],mx=Math.min(hpMax(c),c.hl?99:10)-1;if(mN(m)>24+mx*3.3)return null;for(const da of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2]){const h=m.h+m.tr+da,sx=Math.sin(h),sz=Math.cos(h),dy=dep<mx?-.32:rn(.05),n=[q[0]+sx*.72,q[1]+dy,q[2]+sz*.72];if(Math.max(Math.abs(n[0]),Math.abs(n[2]))>17.7||n[1]<-58)continue;const sh=dep<2.4;
+   if(!solid(n[0],n[1]-.4,n[2])||!solid(n[0]+sx*.5,n[1]+(sh?.15:.8),n[2]+sz*.5)||!solid(n[0]+sx*1.1,n[1]+(sh?0:.8),n[2]+sz*1.1))continue;if(rigNear(...n,3))continue;if(len(sub(n,P.p))<2.6)return'wait';if(len(sub(n,HEART))<6||CHESTS.some(t=>len(sub(n,t.p))<2.4)||S.lamps.some(t=>len(sub(n,t))<1.8))continue;return{n,h}}return null}
+function hpDig(k,r,o){const c=S.crew[k],m=c.mine,n=o.n,cen=[n[0],n[1]+.86,n[2]],far=len(sub(cen,P.p)),sl=P.sl;dig(...cen,.95,n[1]);for(const q of crumbs(...cen,.95))dig(...q,-1e9);if(far>3.5)P.sl=sl;refreshItems(...cen,1.6);gasVent(cen,1);if(H(n[0],n[2])-n[1]<2.4)cutGrass(n[0],n[2],1.05);
  if(Math.random()<.42)r.bag++;
  // забирает то, что оказалось в самом ходу. Что торчит из стен, остаётся
  for(const i of itemsNear(...cen,1.3))if(IT.s[i]!==T_GONE&&Math.hypot(IT.x[i]-cen[0],IT.y[i]-cen[1],IT.z[i]-cen[2])<1.02&&D(IT.x[i],IT.y[i],IT.z[i])<IT.r[i]*.3){IT.s[i]=T_GONE;seen.delete(i);r.bag++}
@@ -40,7 +42,7 @@ const gOk=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>19.3||D(x,H(x,z)-.35,z)>0,wra
 // Высоты берёт по общей сетке, поэтому тонкая корка не мигает между «есть» и «нет»
 function flr(x,y,z){let a=Math.ceil(y*10)/10;if(D(x,a,z)>0){let i=0;while(i++<16&&D(x,a+=.1,z)>0);if(i>16)return y}let b=a;while(a>-62){b=a-.1;if(D(x,b,z)>0)break;a=b}for(let i=0;i<5;i++){const m=(a+b)/2;D(x,m,z)>0?b=m:a=m}return a}
 const topF=(x,z)=>flr(x,H(x,z)+.4,z);
-function inBox(x,z){const b=(cx,cz,hx,hz)=>Math.abs(x-cx)<hx&&Math.abs(z-cz)<hz;if(b(SHOP[0],SHOP[2],3.95,2.75)||b(VITR[0],VITR[2],1.95,1)||b(KIOS[0],KIOS[1],1.62,1.18)||b(MILL[0],MILL[1],1.8,1.8)||jeepOn()&&b(JEEP[0],JEEP[1],1.7,2.3))return true;if(SITE!==1)return CAMP.some(c=>b(...c));return YARD.some(y=>S.yard[y.id]&&y.b.some(c=>b(...c)))}
+function inBox(x,z){const b=(cx,cz,hx,hz)=>Math.abs(x-cx)<hx&&Math.abs(z-cz)<hz;if(rigNear(x,H(x,z),z,2)||b(SHOP[0],SHOP[2],3.95,2.75)||b(VITR[0],VITR[2],1.95,1)||b(KIOS[0],KIOS[1],1.62,1.18)||b(MILL[0],MILL[1],1.8,1.8)||jeepOn()&&b(JEEP[0],JEEP[1],1.7,2.3))return true;if(SITE!==1)return CAMP.some(c=>b(...c));return YARD.some(y=>S.yard[y.id]&&y.b.some(c=>b(...c)))}
 // вес: под ногами всегда должна быть порода. Выкопали землю из-под ног — падает
 function hpGrav(r,dt){if(r.hop||r.cl)return false;const q=r.p,g=flr(q[0],q[1]+.5,q[2]);if(r.air||q[1]-g>.34){r.air=1;r.v*=Math.exp(-dt*4);r.vy=Math.max(r.vy-19*dt,-16);q[1]+=r.vy*dt;if(q[1]<=g){q[1]=g;r.air=0;if(r.vy<-3.5&&len(sub(q,P.p))<16)puff(q,5,layerAt(H(q[0],q[2])-q[1]).p,.7);r.vy=0;r.v=0}return true}
  r.vy=0;const s=Math.sin(r.yaw)*.17,c=Math.cos(r.yaw)*.17,k=v=>clamp(v,g-.2,g+.2),m=(g+k(flr(q[0]+s,q[1]+.5,q[2]+c))+k(flr(q[0]-s,q[1]+.5,q[2]-c)))/3;q[1]+=clamp((m-q[1])*(1-Math.exp(-dt*11)),-3*dt,2.6*dt);return false}

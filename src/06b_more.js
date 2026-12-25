@@ -1,14 +1,15 @@
 // ───────── динамит ─────────
 // цена растёт вместе с инструментом: заряд становится сильнее. Меньше трети ценности камней, что вскрывает взрыв, стоить не должен,
 // иначе динамит печатает деньги (расчёт: eco.js)
-const DYN_PR=[350,450,750,1500,3000,4000],dynP=()=>DYN_PR[S.tool],DYN_MAX=3,FUSE=3.4,bombs=[],blasts=[];
+const DYN_PR=[350,450,750,1500,3000,4000],dynP=()=>SITE===2?DYN2[S.t2]:DYN_PR[S.tool],DYN_MAX=3,FUSE=3.4,bombs=[],blasts=[];
 const armed=()=>!!P.arm;
-function armDyn(){if(P.arm){P.arm=0;AU.ui();return}if(!S.dyn){say('Динамит продаётся в мастерской по '+nf(dynP()));return AU.no()}P.arm=1;sw=null;saOff();AU.via('boom',()=>{AU.noise(1700,2,.18,.09);AU.tone(300,.10,.14,'triangle')});if(!S.boom)say('Красная кнопка ставит заряд, а если стена далеко, бросает. Потом отбегай',4)}
+function armDyn(){if(P.arm){P.arm=0;AU.ui();return}if(!S.dyn){say('Динамит продаётся в мастерской по '+nf(dynP()));return AU.no()}P.arm=1;P.rg=0;sw=null;saOff();AU.via('boom',()=>{AU.noise(1700,2,.18,.09);AU.tone(300,.10,.14,'triangle')});if(!S.boom)say('Красная кнопка ставит заряд, а если стена далеко, бросает. Потом отбегай',4)}
 function plantDyn(){// у стены заряд ложится под прицел, дальше его бросаешь
  const d=dirOf(P.yaw,P.pitch),far=!TG,n=far?[0,1,0]:TG.n||mul(TG.d||d,-1),p=far?add(eye(),mul(d,.55)):add(TG.p,mul(n,.05));if(far&&D(...p)>-.05)return;if(Math.max(Math.abs(p[0]),Math.abs(p[2]))>18.8||p[1]<-59.5){say('Взрывать можно только на своём участке');return AU.no()}
  S.dyn--;P.arm=0;WHP='dyn';bombs.push({p,n,t:FUSE,k:0,a:Math.random()*6,v:far?add(mul(d,7.5),[0,2.2,0]):null});AU.via('boom',()=>{AU.noise(1400,2,.25,.1);AU.noise(5200,1.4,.16,FUSE,'highpass',0,.2)});say('Горит! Отойди',2);SAVE.local()}
 // сила взрыва зависит от породы: шпур под заряд бьёт твой инструмент
-const blastR=(dep)=>2.15*clamp(1.28*Math.sqrt(TOOLS[S.tool].pw/layerAt(dep).hard),.32,1);
+// в карьере динамит рвёт в полную силу то, что берёт твой инструмент, и вполсилы на слой глубже
+const blastL=i=>2.15*(SITE===2?i<=T2[S.t2].rch?1:i===T2[S.t2].rch+1?.52:.32:clamp(1.28*Math.sqrt(TOOLS[S.tool].pw/LAYERS[i].hard),.32,1)),blastR=dep=>blastL(lyI(Math.max(0,dep)));
 // огонь, пыль, осколки и звук взрыва
 function blastFx(c,R,L,near){blasts.push({p:c,t:0,R});const e=.45+.55*Math.max(P.sky*DAY.lum,.3),fire=(n,v,l,s,col,g)=>{for(let i=0;i<n;i++){const d=norm([rn(),rn()+.25,rn()]),u=v*(.35+Math.random());part(add(c,mul(d,R*.25)),mul(d,u),l*(.6+Math.random()*.7),s*(.7+Math.random()*.8),col,3,g,1,.5)}};
  fire(34,5,.42,.34,[3.4,1.5,.35],-.1);fire(26,9,.8,.045,[4,2.2,.6],.7);for(let i=0;i<46;i++){const d=norm([rn(),rn()+.2,rn()]);part(add(c,mul(d,R*(.3+Math.random()*.6))),mul(d,1.5+Math.random()*2.4),1.6+Math.random()*1.9,.30+Math.random()*.35,mul(mix3(L.p,[.30,.28,.27],.5),e*(.55+Math.random()*.5)),.34,-.05,0,.55)}
@@ -20,7 +21,7 @@ function explode(b){const p=b.p,dep=Math.max(0,H(p[0],p[2])-p[1]),L=layerAt(dep)
  let lost=0;S.lamps=S.lamps.filter(q=>len(sub(q,c))>R+.25||(lost++,0));if(lost){S.nl+=lost}
  const{q,d}=blastFx(c,R,L);
  const f=clamp(1.15-d/(R+2.4));if(f>0){const u=norm(add(q,[0,.4,0]));P.v=[P.v[0]+u[0]*9*f,Math.max(P.v[1],Math.min(6.2,3+4*f)),P.v[2]+u[2]*9*f];P.air=true;P.g=false;P.sl=0;P.fl=Math.max(P.fl,.9*f);S.en=Math.max(0,S.en-14*f);if(f>.25)say('Задело взрывом. Отходи дальше трёх метров',3)}
- else if(R<1.1)say('Порода крепкая, взрыв вышел слабый. Нужен инструмент мощнее',3.2);if(lost)say('Лампу сорвало взрывом, она снова в запасе');P.sl=0;SAVE.local()}
+ else if(R<1.1)say('Порода крепкая, взрыв вышел слабый. Нужен инструмент мощнее',3.2);if(lost)say('Лампу сорвало взрывом, она снова в запасе');gasHit(c,R,1);P.sl=0;SAVE.local()}
 const tipOf=b=>add(b.p,xd(mAlong([0,0,0],bombAx(b)),[0,.30,0])),bombAx=b=>b.n[1]>.7?norm([Math.cos(b.a),.35,Math.sin(b.a)]):norm(add(cross(b.n,[Math.cos(b.a),.2,Math.sin(b.a)]),[0,.6,0]));
 function stepBombs(dt){for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.t-=dt;b.k-=dt;if(!b.v&&D(...b.p)<-.12)b.v=[0,0,0];
   if(b.v){b.v[1]-=15*dt;b.a+=dt*len(b.v)*1.4;const q=add(b.p,mul(b.v,dt));if(D(...q)>-.05){const n=gradD(...q),u=dot(b.v,n);if(len(b.v)>1.5)AU.via('boom',()=>AU.noise(900,1.4,.14,.07));b.v=mul(sub(b.v,mul(n,1.35*u)),.55);if(n[1]>.5&&len(b.v)<1){b.v=null;b.n=n}else if(D(...add(b.p,mul(b.v,dt)))>-.02)b.v=[0,Math.min(0,b.v[1]),0]}else b.p=q;b.p[1]=Math.max(b.p[1],-60)}
@@ -35,7 +36,7 @@ const GEO=[{n:'Пустышка',s:'Серый кварц, и всё. Бывае
  {n:'Розовый турмалин',s:'За такими охотятся коллекционеры.',w:.12,m:11,c:[1,.14,.42],r:3},
  {n:'Звёздный сапфир',s:'Внутри будто ночное небо.',w:.055,m:27,c:[.07,.28,1],r:4},
  {n:'Чёрный опал',s:'Одна жеода из семидесяти. Дед о таком только писал.',w:.015,m:62,c:[.10,1,.72],r:5}];
-function geoIn(i){const R=rngOf(IT.seed[i]^0x5bd1e995);R();let u=R(),k=0;while(k<5&&u>GEO[k].w){u-=GEO[k].w;k++}const d=clamp(-IT.y[i],2,60);return{k,G:GEO[k],v:Math.max(3,Math.round(10*SITES[SITE].k*Math.exp(.067*d)*GEO[k].m*(.8+.45*R())*bonus()))}}
+function geoIn(i){const R=rngOf(IT.seed[i]^0x5bd1e995);R();let u=R(),k=0;while(k<5&&u>GEO[k].w){u-=GEO[k].w;k++}const d=clamp(-IT.y[i],2,60);return{k,G:GEO[k],v:Math.max(3,Math.round((SITE===2?100*Math.exp(.105*d):10*Math.exp(.067*d))*GEO[k].m*(.8+.45*R())*bonus()))}}
 const loot=()=>[...S.bag,...S.stash];
 function crack(i){const g=geoIn(i);S.bag=S.bag.filter(b=>b!==i);S.stash=S.stash.filter(b=>b!==i);S.money+=g.v;S.earn+=g.v;S.geo[g.k]++;SAVE.local();checkSkins();return g}
 const geoN=()=>S.geo.reduce((a,b)=>a+b,0);
