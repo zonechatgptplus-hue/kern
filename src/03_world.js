@@ -85,21 +85,46 @@ const RARE=['обычная','частая','необычная','редкая',
 // обычный камень — ×2,5, остальные породы — ×1,5 от исходного баланса
 const K_STONE=2.5,K_ORE=1.5;
 const TYPES=[
- {id:'stone',n:'Камень',d:[.4,60],pk:20,cnt:5200,p:2,r:[.13,.27],q:2600,rar:0,ui:'#a7a29a',tint:[0,0,0]},
+ {id:'stone',n:'Камень',d:[.4,60],pk:20,cnt:5200,p:5,r:[.13,.27],q:2600,rar:0,ui:'#a7a29a',tint:[0,0,0]},
  {id:'coal',n:'Уголь',d:[.5,20],pk:4,cnt:2300,p:9,r:[.15,.27],q:1400,rar:0,ui:'#4a4650',tint:[.02,.02,.025]},
- {id:'copper',n:'Медь',d:[.7,24],pk:7,cnt:2700,p:18,r:[.14,.26],q:8900,rar:1,ui:'#e07b45',tint:[.75,.28,.10]},
- {id:'iron',n:'Железо',d:[6,32],pk:15,cnt:2300,p:32,r:[.15,.27],q:7800,rar:1,ui:'#b0634a',tint:[.42,.14,.08]},
- {id:'silver',n:'Серебро',d:[12,38],pk:23,cnt:1900,p:62,r:[.13,.24],q:10400,rar:2,ui:'#d4dde4',tint:[.75,.82,.9]},
- {id:'amethyst',n:'Аметист',d:[16,44],pk:29,cnt:1500,p:112,r:[.15,.27],q:2650,rar:2,ui:'#a866e8',tint:[.48,.16,.9]},
- {id:'gold',n:'Золото',d:[22,50],pk:36,cnt:1400,p:225,r:[.12,.22],q:19300,rar:3,ui:'#ffc93c',tint:[1,.62,.10]},
- {id:'emerald',n:'Изумруд',d:[30,56],pk:43,cnt:1050,p:440,r:[.13,.23],q:2760,rar:3,ui:'#2fd58a',tint:[.06,.85,.38]},
- {id:'ruby',n:'Рубин',d:[38,60],pk:50,cnt:850,p:860,r:[.12,.22],q:4000,rar:4,ui:'#ff3b5c',tint:[1,.07,.14]},
- {id:'diamond',n:'Алмаз',d:[45,60],pk:56,cnt:560,p:1900,r:[.11,.19],q:3510,rar:5,ui:'#9fe8ff',tint:[.55,.9,1]},
+ {id:'copper',n:'Медь',d:[.7,24],pk:7,cnt:2700,p:16,r:[.14,.26],q:8900,rar:1,ui:'#e07b45',tint:[.75,.28,.10]},
+ {id:'iron',n:'Железо',d:[6,32],pk:15,cnt:2300,p:28,r:[.15,.27],q:7800,rar:1,ui:'#b0634a',tint:[.42,.14,.08]},
+ {id:'silver',n:'Серебро',d:[12,38],pk:23,cnt:1900,p:46,r:[.13,.24],q:10400,rar:2,ui:'#d4dde4',tint:[.75,.82,.9]},
+ {id:'amethyst',n:'Аметист',d:[16,44],pk:29,cnt:1500,p:75,r:[.15,.27],q:2650,rar:2,ui:'#a866e8',tint:[.48,.16,.9]},
+ {id:'gold',n:'Золото',d:[22,50],pk:36,cnt:1400,p:120,r:[.12,.22],q:19300,rar:3,ui:'#ffc93c',tint:[1,.62,.10]},
+ {id:'emerald',n:'Изумруд',d:[30,56],pk:43,cnt:1050,p:190,r:[.13,.23],q:2760,rar:3,ui:'#2fd58a',tint:[.06,.85,.38]},
+ {id:'ruby',n:'Рубин',d:[38,60],pk:50,cnt:850,p:310,r:[.12,.22],q:4000,rar:4,ui:'#ff3b5c',tint:[1,.07,.14]},
+ {id:'diamond',n:'Алмаз',d:[45,60],pk:56,cnt:560,p:520,r:[.11,.19],q:3510,rar:5,ui:'#9fe8ff',tint:[.55,.9,1]},
  // жеоды дописаны в конец списка находок, чтобы номера старых камней в сохранениях не сдвинулись
  {id:'geode',n:'Жеода',d:[2,60],pk:30,cnt:0,p:0,r:[.19,.29],q:2300,rar:3,ui:'#ff9de2',tint:[.30,.12,.22]}];
+// что лежит на какой глубине: [от, до, камней на м³, доли по видам: камень уголь медь железо серебро аметист золото изумруд рубин алмаз]
+const DEPTH=[
+ [0,2,.46,[76,19,5]],
+ [2,5,.62,[62,26,12]],
+ [5,10,.60,[24,30,36,10]],
+ [10,15,.62,[18,12,24,36,10]],
+ [15,20,.62,[15,6,13,32,28,6]],
+ [20,26,.58,[14,0,3,16,33,27,7]],
+ [26,32,.55,[13,0,0,5,20,35,23,4]],
+ [32,38,.52,[12,0,0,0,9,17,39,21,2]],
+ [38,45,.49,[11,0,0,0,0,6,23,37,20,3]],
+ [45,52,.46,[11,0,0,0,0,0,9,23,38,19]],
+ [52,60,.43,[11,0,0,0,0,0,0,15,37,37]]],GEO_EVERY=50;
 const IT={n:0,x:null,y:null,z:null,r:null,t:null,s:null,seed:null,nx:null},BN=[20,31,20];let binH;
 const T_GONE=1,T_LOOSE=2;
 const bin=(x,y,z)=>clamp((x+20)/2|0,0,19)+20*(clamp((z+20)/2|0,0,19)+20*clamp((y+62)/2|0,0,30));
+// Вторая раскладка руды. Номера старых камней менять нельзя: по ним записаны сохранения.
+// Поэтому лишнее в каждом слое меняет вид на месте, а недостающее дописывается жилами в конец списка.
+function layOre(L,seed,free){const R=rngOf(seed+4242),V=38*38,sz=(t,k)=>lerp(TYPES[t].r[0],TYPES[t].r[1],k*k*.75+k*.25),turn=(l,t)=>{if(l[4]===t)return;l[6]=l[3];l[7]=l[4];l[4]=t;l[3]=sz(t,R())};
+ const by=DEPTH.map(()=>[]);L.forEach((l,i)=>{const d=-l[1],b=DEPTH.findIndex(q=>d<q[1]);by[b<0?DEPTH.length-1:b].push(i)});
+ DEPTH.forEach(([a,c,dn,sh],b)=>{const tot=Math.round(V*(c-a)*dn),geo=a<2?0:Math.round(tot/GEO_EVERY),sum=sh.reduce((x,y)=>x+y,0),q=[...Array(10)].map((_,t)=>Math.round((tot-geo)*(sh[t]||0)/sum));q.push(geo);
+  const ix=by[b];for(let i=ix.length-1;i>0;i--){const j=R()*(i+1)|0;[ix[i],ix[j]]=[ix[j],ix[i]]}
+  const over=[];for(const i of ix){const l=L[i],first=Math.hypot(l[0],l[2]-5.4)<1.1&&l[1]>-2.1;if(first&&l[4]!==10)continue;if(q[l[4]]>0)q[l[4]]--;else over.push(i)}
+  const pick=()=>{let s=0;for(const v of q)s+=v;if(s<=0)return 0;let u=R()*s;for(let t=0;t<q.length;t++){if(u<q[t]){return t}u-=q[t]}return 0};
+  for(const i of over){const t=pick();if(q[t]>0)q[t]--;turn(L[i],t)}
+  for(let t=0;t<q.length;t++){let g=0;while(q[t]>0&&g++<9000){let x=R()*37-18.5,y=-lerp(a,c,R()),z=R()*37-18.5,d=norm([R()-.5,(R()-.5)*.7,R()-.5]);const m=t===0||t===10?1:R()<.3?1:3+(R()*5|0);for(let i=0;i<m&&q[t]>0;i++){const h=H(x,z);let Y=Math.min(y,h-.35);if(Math.abs(x)<18.6&&Math.abs(z)<18.6&&Y>-59.6&&-Y>=a&&-Y<c&&free(x,Y,z)){L.push([x,Y,z,sz(t,R()),t,R()*1e6|0]);q[t]--}const s=.5+R()*.55;x+=d[0]*s;y+=d[1]*s;z+=d[2]*s;d=norm(add(d,[(R()-.5)*.8,(R()-.5)*.6,(R()-.5)*.8]))}}}})}
+// камни из старых сохранений (в рюкзаке, на витрине, уже откопанные) остаются тем, чем были
+function keepOld(ids){for(const i of ids)if(i<IT.n1){IT.t[i]=IT.t0[i];IT.r[i]=IT.r0[i]}}
 function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0;
  const put1=(t,x,y,z)=>{const T=TYPES[t];if(Math.abs(x)>18.6||Math.abs(z)>18.6)return;const h=H(x,z);if(y>h-.35)y=h-.35-R()*.5;if(y<-59.6)return;if(!free(x,y,z))return;const k=R();L.push([x,y,z,lerp(T.r[0],T.r[1],k*k*.75+k*.25),t,R()*1e6|0])};
  const dep=T=>{const a=R();const[lo,hi]=T.d;return R()<.75?T.pk+(a+R()-1)*(a<.5?T.pk-lo:hi-T.pk):lerp(lo,hi,R())};
@@ -110,8 +135,9 @@ function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0
  for(const[t,x,y,z]of[[2,.05,-.55,5.4],[1,.42,-.95,5.15],[2,-.38,-1.2,5.3],[1,.1,-1.7,5.5],[2,.5,-1.95,5.7],[0,-.5,-.6,5.8]])put1(t,x,y,z);
  for(const C of CAVES)for(let i=0;i<26;i++){const d=norm([R()-.5,R()-.5,R()-.5]);let q=C.c.slice();for(let s=0;s<40&&D(...q)<.06;s++)q=add(q,mul(d,.15));const dd=-q[1],op=TYPES.map((T,t)=>t).filter(t=>t>1&&t<10&&dd>=TYPES[t].d[0]-2&&dd<=TYPES[t].d[1]);if(op.length)put1(op[R()*op.length|0],...q)}
  IT.n0=L.length;put1(10,.75,-2.35,4.5);put1(10,-2.1,-4.2,6.4);for(let i=0;i<760;i++)put1(10,R()*37-18.5,-lerp(3,59.4,R()),R()*37-18.5);
- const n=IT.n=L.length;for(const k of['x','y','z','r'])IT[k]=new Float32Array(n);IT.t=new Uint8Array(n);IT.s=new Uint8Array(n);IT.sk=new Float32Array(n).fill(-1);IT.seed=new Uint32Array(n);IT.nx=new Int32Array(n);binH=new Int32Array(BN[0]*BN[1]*BN[2]).fill(-1);
- L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i})}
+ IT.n1=L.length;layOre(L,seed,free);
+ const n=IT.n=L.length;for(const k of['x','y','z','r'])IT[k]=new Float32Array(n);IT.t=new Uint8Array(n);IT.s=new Uint8Array(n);IT.sk=new Float32Array(n).fill(-1);IT.seed=new Uint32Array(n);IT.nx=new Int32Array(n);binH=new Int32Array(BN[0]*BN[1]*BN[2]).fill(-1);IT.t0=new Uint8Array(n);IT.r0=new Float32Array(n);
+ L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];IT.r0[i]=l[6]??l[3];IT.t0[i]=l[7]??l[4];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i})}
 function itemsNear(x,y,z,r,all){const o=[],f=(v,a,m)=>clamp((v-a)/2|0,0,m-1);for(let j=f(y-r,-62,31);j<=f(y+r,-62,31);j++)for(let k=f(z-r,-20,20);k<=f(z+r,-20,20);k++)for(let i=f(x-r,-20,20);i<=f(x+r,-20,20);i++)for(let e=binH[i+20*(k+20*j)];e>=0;e=IT.nx[e])if(all||IT.s[e]!==T_GONE)o.push(e);return o}
 // вес, чистота и цена образца
 function info(i){const T=TYPES[IT.t[i]],R=rngOf(IT.seed[i]),r=IT.r[i],w=T.q*Math.pow(r*.34,3)*4.19,pu=T.rar?Math.round(38+61*Math.pow(R(),.8)):Math.round(20+60*R()),rm=(T.r[0]+T.r[1])/2;return{t:IT.t[i],T,w,pu,sz:r*200,v:T.p?Math.max(1,Math.round(T.p*Math.pow(r/rm,1.9)*(.5+pu/100))):0}}

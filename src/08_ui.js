@@ -1,6 +1,7 @@
 // ───────── интерфейс ─────────
 const $=i=>document.getElementById(i),ic=n=>`<svg class="i"><use href="#${n}"/></svg>`,nf=v=>Math.round(v).toString().replace(/\B(?=(\d{3})+$)/g,'\u202f'),kg=w=>w>=1?w.toFixed(1).replace('.',',')+' кг':Math.round(w*1000)+' г';
 let toastT,sayL='',sayT=0;function say(t,d=2.4){if(t===sayL&&performance.now()<sayT)return;sayL=t;sayT=performance.now()+1500;const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,d*1000)}
+const SCOLH=t=>'rgb('+SCOL[t].map(v=>Math.round(255*Math.pow(v,1/2.2))).join()+')',sayH=(h,d)=>{sayL='';say(' ',d);$('toast').innerHTML='<span class="sl">'+h+'</span>'};
 function bigNote(a,b){$('bigw').innerHTML=`<div id="big"><b>${a}</b><span>${b}</span></div>`}
 function pickNote(q){const d=document.createElement('div');d.innerHTML=`<i style="background:${q.T.ui}"></i>${q.T.n}, ${kg(q.w)} · ${q.t===T_GEO?'расколи в мастерской':nf(q.v*bonus())}`;const p=$('pn');p.append(d);while(p.children.length>4)p.firstChild.remove();setTimeout(()=>d.remove(),2600)}
 const set1=(e,k,v)=>{if(e['_'+k]!==v){e['_'+k]=v;k==='t'?e.textContent=v:k==='h'?e.hidden=v:k==='c'?e.className=v:e.style[k]=v}};

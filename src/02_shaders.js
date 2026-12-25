@@ -3,6 +3,15 @@ const SH=2048;
 const LIGHT=`
 uniform vec3 uCam,uSun,uSunC,uSkyC,uGndC,uHP,uHD,uHC;uniform vec4 uHK;uniform vec2 uHF;uniform vec4 uPL[8];uniform vec3 uPC[8];uniform int uPN;
 uniform highp sampler2DShadow uSh;uniform mat4 uSM;uniform vec4 uFog;uniform float uTime;uniform sampler2D uN;
+// волна сканера: шар растёт от игрока и бежит по породе. uSc — центр и фронт, uSp — радиус, сила, просвечивание
+uniform vec4 uSc,uSp;
+vec4 scn(vec3 P,vec3 N){if(uSp.y<=0.)return vec4(0.);float d=distance(P,uSc.xyz),f=uSc.w-d,R=uSp.x;if(d>R*1.35)return vec4(0.);
+ float in_=1.-smoothstep(R*.93,R,d),ps=smoothstep(-.03,.08,f),hi=max(f,0.);
+ vec3 a=abs(N),q=P*3.,g=abs(fract(q)-.5),w=fwidth(q)*1.1+.018,l=smoothstep(vec3(.5)-w,vec3(.5),g);float gr=max(max(l.x*(1.-a.x*a.x),l.y*(1.-a.y*a.y)),l.z*(1.-a.z*a.z));
+ float fr=exp(-f*f*150.),tl=ps*exp(-hi*2.6),pt=ps*(.5+.5*sin(d*26.-uTime*7.))*exp(-hi*1.5),far=1.-smoothstep(R,R*1.3,d);
+ float rim=exp(-(d-R)*(d-R)*220.)*ps;
+ vec3 c=vec3(.10,1.,.76)*(fr*(1.5+1.6*gr)+tl*(.20+.85*gr)+pt*.10+rim*.55+ps*in_*gr*.055)*far*uSp.y;
+ return vec4(c,ps*in_*uSp.z);}
 float shd(vec3 P,vec3 N){vec4 q=uSM*vec4(P+N*.09,1.);vec3 s=q.xyz*.5+.5;if(s.x<.004||s.y<.004||s.x>.996||s.y>.996||s.z>1.)return 1.;float t=1./${SH}.;s.z-=.0007;
  return .25*(texture(uSh,vec3(s.xy+t*vec2(-1.1,-.4),s.z))+texture(uSh,vec3(s.xy+t*vec2(.4,-1.1),s.z))+texture(uSh,vec3(s.xy+t*vec2(1.1,.4),s.z))+texture(uSh,vec3(s.xy+t*vec2(-.4,1.1),s.z)));}
 vec3 spc(vec3 N,vec3 V,vec3 L,float ro,vec3 f0){vec3 H=normalize(V+L);float a=ro*ro,nh=max(dot(N,H),0.),d=nh*nh*(a*a-1.)+1.;float D=a*a/(3.14*d*d+1e-4);float k=.25/mix(1.,max(dot(L,H),.1)*max(dot(L,H),.1),.9);return (f0+(1.-f0)*pow(1.-max(dot(V,H),0.),5.))*min(D*k*.35,14.);}
@@ -52,7 +61,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=ve
   else if(uSk==4){float c=texture(uN,q*3.).g;al=vec3(.50,.80,1.)*(.55+.5*g);ro=.08;me=.1;em=vec3(.22,.60,.95)*(f*1.1+.07+.35*smoothstep(.10,.0,c));}
   else if(uSk==5){float l=smoothstep(.10,.03,abs(fract((q.x+q.y)*13.-uTime*.35)-.5));al=vec3(.014,.014,.024);me=.3;ro=.25;em=mix(vec3(.08,1.7,2.1),vec3(2.1,.12,1.6),.5+.5*sin(q.y*15.+uTime))*(l*1.5+f*.35);}
   else{al=vec3(.62,.015,.05);ro=.10;me=.1;float b=pow(max(0.,sin(uTime*2.7)),6.);em=vec3(1.9,.12,.08)*(.10+.75*f+.25*texture(uN,q*2.).r)*(.7+.5*b);}}
- vec3 c=lit(vP,N,al,ro,me,ao,sk)+em;c=fog(c,vP);o=vec4(c.r>=0.&&c.r<60.?min(c,vec3(40.)):al*.2,1.);}`);
+ vec3 c=lit(vP,N,al,ro,me,ao,sk)+em;vec4 sc=scn(vP,N);c=fog(c*(1.-sc.a)+sc.rgb,vP);o=vec4(c.r>=0.&&c.r<60.?min(c,vec3(40.)):al*.2,1.);}`);
 PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aA;layout(location=3)in vec3 aO;uniform mat4 uVP;out vec3 vP,vN,vA,vO;void main(){vP=aP;vN=aN;vA=aA;vO=aO;gl_Position=uVP*vec4(aP,1.);}`,
 `in vec3 vP,vN,vA,vO;out vec4 o;${LIGHT}
 vec4 tri(vec3 p,vec3 w,float s){return texture(uN,p.zy*s)*w.x+texture(uN,p.xz*s+.37)*w.y+texture(uN,p.xy*s+.71)*w.z;}
@@ -76,7 +85,7 @@ void main(){vec3 N=normalize(vN),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;vec4 a=tr
  // след руды в породе
  float os=max(vO.r,max(vO.g,vO.b));if(os>.01){float k=smoothstep(.45,.75,b.a*.5+gr*.6)*clamp(os*1.6,0.,1.)*(1.-tu);c=mix(c,vO/os*.55,k*.6);ro=mix(ro,.3,k);em+=vO*k*.018;}
  float far=smoothstep(15.,2.5,distance(uCam,vP));N=bmp(vP,N,h,.62*far);float cv=.55+.45*smoothstep(.0,.35,b.g*.6+b.r*.4);
- vec3 r=lit(vP,N,c*mix(cv,1.,tu),ro,0.,vA.x,vA.y)+em;o=vec4(fog(r,vP),1.);}`);
+ vec3 r=lit(vP,N,c*mix(cv,1.,tu),ro,0.,vA.x,vA.y)+em;vec4 sc=scn(vP,normalize(vN));r=mix(r,vec3(dot(r,vec3(.33)))*vec3(.30,.55,.60)+vec3(.0015,.004,.005),sc.a)+sc.rgb;o=vec4(fog(r,vP),1.);}`);
 PS=prog(VO+`uniform mat4 uSM;uniform float uTime;uniform vec3 uCam;${WIND}void main(){gl_Position=uSM*vec4(wp(),1.);}`,`void main(){}`);
 PSo=prog(`layout(location=0)in vec3 aP;uniform mat4 uSM;void main(){gl_Position=uSM*vec4(aP,1.);}`,`void main(){}`);
 const FS=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
@@ -88,8 +97,10 @@ void main(){vec2 n=vU*2.-1.;vec3 D=normalize(mat3(uCW)*vec3(n*uTan,-1.));float y
  c+=vec3(9.,6.2,3.4)*smoothstep(.99935,.9997,s)*(1.-cl*.8);o=vec4(c*uK,1.);}`);
 PPart=prog(`layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;uniform mat4 uVP;uniform vec3 uR,uU;out vec2 vU;out vec4 vC;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vU=q;vC=aB;gl_Position=uVP*vec4(aA.xyz+(uR*q.x+uU*q.y)*aA.w,1.);}`,
 `in vec2 vU;in vec4 vC;out vec4 o;void main(){float r=dot(vU,vU);if(r>1.)discard;float a=(1.-r);a*=a;if(vC.a>1.){o=vec4(vC.rgb*a*(vC.a-1.),0.);}else o=vec4(vC.rgb,1.)*(a*vC.a);}`);
-PGl=prog(VO+`uniform mat4 uVP;out vec3 vP,vN;out vec4 vC;void main(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;vP=p;vN=aN.x*i0.xyz+aN.y*i1.xyz+aN.z*i2.xyz;vC=vec4(aC*vec3(i0.w,i1.w,i2.w),i3.w);gl_Position=uVP*vec4(p,1.);}`,
-`in vec3 vP,vN;in vec4 vC;out vec4 o;uniform vec3 uCam,uSun;uniform float uMode;void main(){vec3 V=normalize(uCam-vP),N=normalize(vN);float f=pow(1.-abs(dot(N,V)),3.);if(uMode>.5){o=vec4(vC.rgb*(.35+1.3*f)*vC.a,0.);return;}vec3 R=reflect(-V,N);float s=pow(max(dot(R,uSun),0.),60.);o=vec4(vec3(.5,.6,.7)*(.04+f*.5)+vec3(1.4,1.,.7)*s,.05+f*.3);}`);
+PGl=prog(VO+`uniform mat4 uVP;out vec3 vP,vN,vT;out vec4 vC;void main(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;vP=p;vT=vec3(i0.w,i1.w,i2.w);vN=aN.x*i0.xyz+aN.y*i1.xyz+aN.z*i2.xyz;vC=vec4(aC*vec3(i0.w,i1.w,i2.w),i3.w);gl_Position=uVP*vec4(p,1.);}`,
+`in vec3 vP,vN,vT;in vec4 vC;out vec4 o;uniform vec3 uCam,uSun;uniform float uMode,uTime;void main(){vec3 V=normalize(uCam-vP),N=normalize(vN);float f=pow(1.-abs(dot(N,V)),3.);
+ // руда сквозь породу: светится цветом вида, форма читается по граням
+ if(uMode>1.5){float k=abs(dot(N,V)),ln=.80+.20*sin(vP.y*55.-uTime*8.);o=vec4(vT*(.13+.30*k*k*max(N.y*.6+.5,0.)+1.25*pow(1.-k,2.5))*ln*vC.a,0.);return;}if(uMode>.5){o=vec4(vC.rgb*(.35+1.3*f)*vC.a,0.);return;}vec3 R=reflect(-V,N);float s=pow(max(dot(R,uSun),0.),60.);o=vec4(vec3(.5,.6,.7)*(.04+f*.5)+vec3(1.4,1.,.7)*s,.05+f*.3);}`);
 PBr=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uPx;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)*2.-1.;c+=min(texture(uT,vU+d*uPx).rgb,vec3(12.));}c*=.25;float l=max(c.r,max(c.g,c.b));o=vec4(c*max(l-.95,0.)/max(l,.001),1.);}`);
 PDn=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uPx;void main(){vec3 c=texture(uT,vU).rgb*4.;for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)*2.-1.;c+=texture(uT,vU+d*uPx).rgb;}o=vec4(c/8.,1.);}`);
 PUp=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uPx;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)*2.-1.;c+=texture(uT,vU+d*uPx*.5).rgb*2.+texture(uT,vU+vec2(d.x*float(i<2),d.y*float(i>1))*uPx).rgb;}o=vec4(c/12.,1.);}`);

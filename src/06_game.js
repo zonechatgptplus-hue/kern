@@ -20,7 +20,7 @@ const CINE_T=[[.44,1,.5],[.55,2.4,.45],[.62,5.5,.42],[.70,10,.2],[.88,18,.17],[1
 const digK=k=>clamp(Math.pow(k,.5)*(k<.39?.8:1),.2,1.25);
 const SCAN_E=5,LAMP_P=35,LIGHT_E=[0,1.2,.95,.75,.6,.5];// расход фонаря, единиц заряда в секунду
 let S;
-const newS=()=>({v:2,lon:1,gen:1,seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0,drone:0},dyn:0,stash:[],drU:0,yard:{},skT:0,skS:0,sk:[],skNew:0,geo:[0,0,0,0,0,0],boom:0,tc:{},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
+const newS=()=>({v:2,lon:1,gen:2,keep:[],seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0,drone:0},dyn:0,stash:[],drU:0,yard:{},skT:0,skS:0,sk:[],skNew:0,geo:[0,0,0,0,0,0],boom:0,tc:{},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
 const val=k=>UP[k].v[S.up[k]],bagMax=()=>val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length)+.01*yardN(),price=i=>Math.round(info(i).v*bonus());
 // ───────── сохранение: браузер + личное облако страницы ─────────
 const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
@@ -33,10 +33,12 @@ const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
  t:0,tick(dt){this.t+=dt;if(this.t>12){this.t=0;this.local();this.k=(this.k||0)+1;if(this.k%5===0)this.cloud()}}};
 function rebin(i,y){const b=bin(IT.x[i],IT.y[i],IT.z[i]);if(binH[b]===i)binH[b]=IT.nx[i];else for(let e=binH[b];e>=0;e=IT.nx[e])if(IT.nx[e]===i){IT.nx[e]=IT.nx[i];break}IT.y[i]=y;const c=bin(IT.x[i],y,IT.z[i]);IT.nx[i]=binH[c];binH[c]=i;moved[i]=+y.toFixed(2)}
 // чистый мир под сохранение (или новый)
-function loadWorld(sv){digLog=[];bombs.length=blasts.length=0;DR=null;P.arm=0;P.tr=[];seen.clear();falling.length=0;for(const k in moved)delete moved[k];genField();S=Object.assign(newS(),sv?.s||{});S.up=Object.assign(newS().up,sv?.s?.up||{});if(S.v<2){if(S.up.light>0)S.up.light++;S.v=2}/* v2: у фонаря появился уровень «нет» */delete S.taken;delete S.moved;genItems(S.seed);
- if(sv){const L=sv.log;for(let i=0;i+8<=L.length;i+=8){const o=L.slice(i,i+8);applyOp(decOp(o),false);digLog.push(o)}const t=sv.s.taken||'';if(sv.s.n===IT.n||sv.s.n===IT.n0)for(let i=0;i<sv.s.n;i++)if(B64R[t[i/6|0]]>>(i%6)&1)IT.s[i]=T_GONE;for(const k in sv.s.moved||{})if(+k<IT.n)rebin(+k,sv.s.moved[k]);
+function loadWorld(sv){digLog=[];bombs.length=blasts.length=0;DR=null;P.arm=0;P.tr=[];seen.clear();falling.length=0;for(const k in moved)delete moved[k];genField();S=Object.assign(newS(),sv?.s||{});S.up=Object.assign(newS().up,sv?.s?.up||{});if(S.v<2){if(S.up.light>0)S.up.light++;S.v=2}/* v2: у фонаря появился уровень «нет» */delete S.taken;delete S.moved;genItems(S.seed);const oldG=sv&&(sv.s.gen||1)<2;if(oldG){S.gen=2;IT.t2=IT.t.slice();IT.r2=IT.r.slice();IT.t.set(IT.t0);IT.r.set(IT.r0)}else if(sv)keepOld(S.keep);
+ if(sv){const L=sv.log;for(let i=0;i+8<=L.length;i+=8){const o=L.slice(i,i+8);applyOp(decOp(o),false);digLog.push(o)}const t=sv.s.taken||'';const N_=sv.s.n,okN=N_===IT.n||N_===IT.n1||N_===IT.n0;if(okN)for(let i=0;i<N_;i++)if(B64R[t[i/6|0]]>>(i%6)&1)IT.s[i]=T_GONE;for(const k in sv.s.moved||{})if(+k<IT.n)rebin(+k,sv.s.moved[k]);
   // старое сохранение без жеод: в уже выкопанных местах их не показываем, чтобы не висели в воздухе
-  if(sv.s.n===IT.n0)for(let i=IT.n0;i<IT.n;i++)if(exposed(i))IT.s[i]=T_GONE}
+  if(okN)for(let i=N_;i<IT.n;i++)if(exposed(i))IT.s[i]=T_GONE;
+  if(oldG){// раскладка новая, но всё, что игрок уже нашёл, не меняется
+   const k=new Set([...S.bag,...S.stash,...Object.values(S.vit)]);for(let i=0;i<Math.min(N_,IT.n1)&&k.size<1500;i++)if(IT.s[i]!==T_GONE&&exposed(i))k.add(i);S.keep=[...k].filter(i=>i!=null);const a=IT.t.slice(),b=IT.r.slice();IT.t.set(IT.t2);IT.r.set(IT.r2);for(const i of S.keep){IT.t[i]=a[i];IT.r[i]=b[i]}}}
  for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);dirty.clear();for(let i=0;i<CX*CY*CZ;i++)dirty.add(i);flushChunks();plantGrass();
  if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}yardApply();checkSkins(true);Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});shDirty=true}
 // ───────── игрок ─────────
@@ -122,7 +124,12 @@ function stepAct(dt){const T=TOOLS[S.tool];IN.actT-=dt;if(!IN.act)IN.lk=0;if(P.a
  if(sw){sw.t+=dt;if(!sw.h&&sw.t>=sw.d*.42){sw.h=true;if(TG&&TG.k==='rock'){if(S.en<T.e){if(!sw.w){say('Заряд кончился. Подзарядись в мастерской',3);AU.no()}}else{const g=bite(TG.p,TG.d,TG.n,P.p[1]);if(g>0){S.en=Math.max(0,S.en-T.e);S.digs++;P.shake=Math.max(P.shake,mot?.10:.2)}}}else{AU.noise(1100,.6,.05,.12);if(!TG&&P.pitch<-.2)say('Далеко. Подойди ближе или опусти прицел')}}if(sw.t>=sw.d)sw=null}
  if(IN.act&&IN.actT<=0&&!sw){if(TG&&TG.k!=='rock'){if(take())IN.actT=.24}else{sw={t:0,d:T.iv,h:false}}}}
 let scanT=0,scanR=0,scanP=null,scanD=1,scanL=[];
-function scan(){const l=val('scan');if(!l){say('Сканер продаётся в мастерской за 300');AU.no();return}if(scanT>0)return;if(S.en<SCAN_E){say('Не хватает заряда: нужно '+SCAN_E);AU.no();return}S.en-=SCAN_E;scanD=scanT=l[1];scanR=l[0];scanP=eye();AU.scan();scanL=itemsNear(...scanP,scanR).filter(i=>IT.t[i]).map(i=>[Math.hypot(IT.x[i]-scanP[0],IT.y[i]-scanP[1],IT.z[i]-scanP[2]),i]).filter(q=>q[0]<scanR).sort((a,b)=>a[0]-b[0]).slice(0,110).map(q=>q[1]);const ty=[...new Set(scanL.map(i=>IT.t[i]))].sort((a,b)=>b-a).slice(0,3).map(t=>TYPES[t].n.toLowerCase());say(ty.length?'Рядом '+ty.join(', '):'Рядом пусто',2.4)}
+function scan(){const l=val('scan');if(!l){say('Сканер продаётся в мастерской за 300');AU.no();return}if(scanT>0)return;if(S.en<SCAN_E){say('Не хватает заряда: нужно '+SCAN_E);AU.no();return}S.en-=SCAN_E;scanD=scanT=l[1]+.5;scanR=l[0];scanP=add(eye(),[0,-.55,0]);AU.scan();const w=.45+scanR*.085;
+ const near=itemsNear(...scanP,scanR).filter(i=>IT.t[i]).map(i=>[Math.hypot(IT.x[i]-scanP[0],IT.y[i]-scanP[1],IT.z[i]-scanP[2]),i]).filter(q=>q[0]<scanR).sort((a,b)=>a[0]-b[0]);scanL=near.slice(0,1200).map(q=>q[1]);
+ const n={},first={};for(const[d,i]of near){const t=IT.t[i];n[t]=(n[t]||0)+1;first[t]??=d}const ty=Object.keys(n).map(Number).sort((a,b)=>(b===10?4.5:b)-(a===10?4.5:a));
+ // каждый вид отзывается своей нотой, когда до него доходит волна
+ ty.slice(0,6).forEach(t=>AU.tone([0,330,392,440,523,587,659,784,880,1047,698][t],.09,.55,'sine',first[t]/scanR*w*.8,.6));
+ ty.length?sayH(ty.slice(0,6).map(t=>`<i class="sd" style="background:${SCOLH(t)}"></i>${TYPES[t].n} <b>${n[t]}</b>`).join(''),Math.max(2.4,l[1])):say('Рядом пусто',2.4)}
 function placeLamp(){if(!S.nl){say('Лампы кончились. В мастерской по '+LAMP_P);AU.no();return}if(!TG||TG.k!=='rock'){say('Наведи прицел на стену или пол');return}S.nl--;S.lamps.push(add(TG.p,add(mul(TG.n,.13),[0,TG.n[1]>.5?.16:-.05,0])).map(v=>+v.toFixed(2)));AU.noise(1500,2,.2,.08);AU.tone(700,.08,.2)}
 // ───────── продажа и покупки ─────────
 function sell(ids){ids=ids.filter(i=>!isGeo(i));let m=0;for(const i of ids)m+=price(i);S.bag=S.bag.filter(i=>!ids.includes(i));S.stash=S.stash.filter(i=>!ids.includes(i));S.money+=m;S.earn+=m;S.sold+=ids.length;if(m){AU.coin(3+ids.length);SAVE.local()}return m}
