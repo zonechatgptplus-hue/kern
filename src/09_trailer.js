@@ -2,7 +2,7 @@
 let CN=null;
 const pathAt=(A,t)=>{const p=A.p,L=[];let s=0;for(let i=0;i<3;i++){L.push(Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]));s+=L[i]}t*=s;for(let i=0;i<3;i++){if(t<=L[i]||i===2){const k=t/L[i];return[lerp(p[i][0],p[i+1][0],k),A.y+1.35,lerp(p[i][1],p[i+1][1],k)]}t-=L[i]}};
 const faceWall=(c,d,gap)=>{d=norm(d);let q=c.slice();for(let i=0;i<160&&D(...add(q,mul(d,gap)))<0;i++)q=add(q,mul(d,.08));return{e:q,l:add(q,d)}};
-const digShot=(cap,d,tool,c,dir,gap,sway=.12)=>({cap,d,tool,on(q){q.f=faceWall(c(),dir,gap);q.n=0},fr(q,t,dt){const f=q.f,a=t*1.5,T=TOOLS[tool],e=f.e,l=add(f.l,[Math.sin(a)*sway+rn(.004),Math.sin(a*.7)*sway*.8,Math.cos(a)*sway]);view.m=lookAt(e,l);if(tool>=3)P.shake=.12;
+const digShot=(cap,d,tool,c,dir,gap,sway=.12)=>({cap,d,tool,on(q){q.f=faceWall(c(),dir,gap);q.n=0},fr(q,t,dt){const f=q.f,a=t*1.5,T={iv:CINE_T[tool][2]},e=f.e,l=add(f.l,[Math.sin(a)*sway+rn(.004),Math.sin(a*.7)*sway*.8,Math.cos(a)*sway]);view.m=lookAt(e,l);if(tool>=3)P.shake=.12;
   if(!sw){sw={t:0,d:T.iv,h:false}}sw.t+=dt;if(!sw.h&&sw.t>=sw.d*.42){sw.h=true;const r=norm(sub(l,e));let k=.2;while(k<4&&D(...add(e,mul(r,k)))<0)k+=.05;if(k<4){const p=add(e,mul(r,k)),n=gradD(...p);TG={k:'rock',p,n,d:r,t:k};bite(p,r,n,-99,tool,true);P.shake=.15}}if(sw.t>=sw.d)sw=null}});
 const move=(a,b,la,lb,ease=true)=>(q,t)=>{let k=t/q.d;if(ease)k=k*k*(3-2*k);view.m=lookAt(mix3(a,b,k),mix3(la,lb,k))};
 const SHOTS=()=>[

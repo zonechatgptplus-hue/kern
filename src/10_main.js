@@ -2,7 +2,7 @@
 let last=0,ftA=16,ftN=0;
 function update(dt){if(mode==='trailer'&&CN)stepCine(dt);else if(mode==='play')stepGame(dt);
  if(mode==='menu'||mode==='boot'){const a=T0*.03,asp=W/HH;view.m=lookAt([9.5+Math.sin(a)*2,2.5+Math.sin(a*1.7)*.4,-9.5],[asp>1.2?-3.5:0,3.1,-25]);view.fov=(asp>1.2?52:70)*Math.PI/180;view.tool=-1;view.dim=1}
- else if(mode!=='trailer'){const e=eye(),s=P.shake*.011,q=T0*46;P.rl=(P.rl||0)+(-IN.mx*.010-(P.rl||0))*Math.min(1,dt*8);view.m=mmm(mT(...e),mRy(P.yaw+Math.sin(q)*s),mRx(P.pitch+Math.sin(q*1.31+1)*s),mRz(P.rl));view.tool=S.tool;view.toolM=toolPose(S.tool,mode==='play'?dt:0,P.g&&Math.hypot(IN.mx,IN.my)>.1);view.dim=1;hud()}
+ else if(mode!=='trailer'){const e=eye(),s=P.shake*.011,q=T0*46;P.rl=(P.rl||0)+(-IN.mx*.010-(P.rl||0))*Math.min(1,dt*8);view.m=mmm(mT(...e),mRy(P.yaw+Math.sin(q)*s),mRx(P.pitch+Math.sin(q*1.31+1)*s),mRz(P.rl));view.tool=P.arm?6:S.tool;view.toolM=toolPose(view.tool,mode==='play'?dt:0,P.g&&Math.hypot(IN.mx,IN.my)>.1);view.dim=1;hud()}
  stepFx(dt);const pl=mode==='play';AU.set(AU.wind||{},(pl||mode==='menu')?.05+.10*skyS:.03,.6);AU.set(AU.drone||{},(1-skyS)*(pl||mode==='trailer'?.055:0),.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
 AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.currentTime,t)};
 function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);

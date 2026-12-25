@@ -36,7 +36,7 @@ function setU(P,o){for(const k in o){const u=P.u[k];if(!u)continue;const v=o[k];
 const buf=(d,t=gl.ARRAY_BUFFER,h=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,h);return b};
 
 // ───────── построитель геометрии: pos3 nrm3 col3 mat uv ─────────
-const M={matte:0,wood:1,metal:2,crystal:3,leaf:4,glow:5,rock:6,sign:7,plastic:8,mount:9,cloth:10,skin:11};
+const M={matte:0,wood:1,metal:2,crystal:3,leaf:4,glow:5,rock:6,sign:7,plastic:8,mount:9,cloth:10,skin:11,slv:12};
 class Geo{
  constructor(){this.v=[];this.i=[];this.m=I4();this.st=[]}
  push(m){this.st.push(this.m);this.m=mm(this.m,m);return this}pop(){this.m=this.st.pop();return this}

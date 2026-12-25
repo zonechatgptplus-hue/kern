@@ -94,7 +94,9 @@ const TYPES=[
  {id:'gold',n:'Золото',d:[22,50],pk:36,cnt:1400,p:225,r:[.12,.22],q:19300,rar:3,ui:'#ffc93c',tint:[1,.62,.10]},
  {id:'emerald',n:'Изумруд',d:[30,56],pk:43,cnt:1050,p:440,r:[.13,.23],q:2760,rar:3,ui:'#2fd58a',tint:[.06,.85,.38]},
  {id:'ruby',n:'Рубин',d:[38,60],pk:50,cnt:850,p:860,r:[.12,.22],q:4000,rar:4,ui:'#ff3b5c',tint:[1,.07,.14]},
- {id:'diamond',n:'Алмаз',d:[45,60],pk:56,cnt:560,p:1900,r:[.11,.19],q:3510,rar:5,ui:'#9fe8ff',tint:[.55,.9,1]}];
+ {id:'diamond',n:'Алмаз',d:[45,60],pk:56,cnt:560,p:1900,r:[.11,.19],q:3510,rar:5,ui:'#9fe8ff',tint:[.55,.9,1]},
+ // жеоды дописаны в конец списка находок, чтобы номера старых камней в сохранениях не сдвинулись
+ {id:'geode',n:'Жеода',d:[2,60],pk:30,cnt:0,p:0,r:[.19,.29],q:2300,rar:3,ui:'#ff9de2',tint:[.30,.12,.22]}];
 const IT={n:0,x:null,y:null,z:null,r:null,t:null,s:null,seed:null,nx:null},BN=[20,31,20];let binH;
 const T_GONE=1,T_LOOSE=2;
 const bin=(x,y,z)=>clamp((x+20)/2|0,0,19)+20*(clamp((z+20)/2|0,0,19)+20*clamp((y+62)/2|0,0,30));
@@ -106,12 +108,13 @@ function genItems(seed){const R=rngOf(seed),L=[];const free=(x,y,z)=>D(x,y,z)>.0
  // щедрое начало рядом с точкой старта
  for(let i=0;i<170;i++){const a=R()*TAU,q=Math.sqrt(R())*9;put1(R()<.38?1:R()<.72?2:0,Math.cos(a)*q,-.45-R()*5.4,3+Math.sin(a)*q)}
  for(const[t,x,y,z]of[[2,.05,-.55,5.4],[1,.42,-.95,5.15],[2,-.38,-1.2,5.3],[1,.1,-1.7,5.5],[2,.5,-1.95,5.7],[0,-.5,-.6,5.8]])put1(t,x,y,z);
- for(const C of CAVES)for(let i=0;i<26;i++){const d=norm([R()-.5,R()-.5,R()-.5]);let q=C.c.slice();for(let s=0;s<40&&D(...q)<.06;s++)q=add(q,mul(d,.15));const dd=-q[1],op=TYPES.map((T,t)=>t).filter(t=>t>1&&dd>=TYPES[t].d[0]-2&&dd<=TYPES[t].d[1]);if(op.length)put1(op[R()*op.length|0],...q)}
+ for(const C of CAVES)for(let i=0;i<26;i++){const d=norm([R()-.5,R()-.5,R()-.5]);let q=C.c.slice();for(let s=0;s<40&&D(...q)<.06;s++)q=add(q,mul(d,.15));const dd=-q[1],op=TYPES.map((T,t)=>t).filter(t=>t>1&&t<10&&dd>=TYPES[t].d[0]-2&&dd<=TYPES[t].d[1]);if(op.length)put1(op[R()*op.length|0],...q)}
+ IT.n0=L.length;put1(10,.75,-2.35,4.5);put1(10,-2.1,-4.2,6.4);for(let i=0;i<760;i++)put1(10,R()*37-18.5,-lerp(3,59.4,R()),R()*37-18.5);
  const n=IT.n=L.length;for(const k of['x','y','z','r'])IT[k]=new Float32Array(n);IT.t=new Uint8Array(n);IT.s=new Uint8Array(n);IT.sk=new Float32Array(n).fill(-1);IT.seed=new Uint32Array(n);IT.nx=new Int32Array(n);binH=new Int32Array(BN[0]*BN[1]*BN[2]).fill(-1);
  L.forEach((l,i)=>{IT.x[i]=l[0];IT.y[i]=l[1];IT.z[i]=l[2];IT.r[i]=l[3];IT.t[i]=l[4];IT.seed[i]=l[5];const b=bin(l[0],l[1],l[2]);IT.nx[i]=binH[b];binH[b]=i})}
 function itemsNear(x,y,z,r,all){const o=[],f=(v,a,m)=>clamp((v-a)/2|0,0,m-1);for(let j=f(y-r,-62,31);j<=f(y+r,-62,31);j++)for(let k=f(z-r,-20,20);k<=f(z+r,-20,20);k++)for(let i=f(x-r,-20,20);i<=f(x+r,-20,20);i++)for(let e=binH[i+20*(k+20*j)];e>=0;e=IT.nx[e])if(all||IT.s[e]!==T_GONE)o.push(e);return o}
 // вес, чистота и цена образца
-function info(i){const T=TYPES[IT.t[i]],R=rngOf(IT.seed[i]),r=IT.r[i],w=T.q*Math.pow(r*.34,3)*4.19,pu=T.rar?Math.round(38+61*Math.pow(R(),.8)):Math.round(20+60*R()),rm=(T.r[0]+T.r[1])/2;return{t:IT.t[i],T,w,pu,sz:r*200,v:Math.max(1,Math.round(T.p*Math.pow(r/rm,1.9)*(.5+pu/100)))}}
+function info(i){const T=TYPES[IT.t[i]],R=rngOf(IT.seed[i]),r=IT.r[i],w=T.q*Math.pow(r*.34,3)*4.19,pu=T.rar?Math.round(38+61*Math.pow(R(),.8)):Math.round(20+60*R()),rm=(T.r[0]+T.r[1])/2;return{t:IT.t[i],T,w,pu,sz:r*200,v:T.p?Math.max(1,Math.round(T.p*Math.pow(r/rm,1.9)*(.5+pu/100))):0}}
 // открытые образцы: видны, их можно взять
 const seen=new Set();
 function exposed(i){return D(IT.x[i],IT.y[i],IT.z[i])<IT.r[i]*.72}
