@@ -26,7 +26,7 @@ const CINE_T=[[.44,1,.5],[.55,2.4,.45],[.62,5.5,.42],[.70,10,.2],[.88,18,.17],[1
 const digK=k=>clamp(Math.pow(k,.5)*(k<.39?.8:1),.2,1.25);
 const SCAN_E=5,LAMP_P=35,LIGHT_E=[0,1.2,.95,.75,.6,.5];// расход фонаря, единиц заряда в секунду
 let S;
-const newS=()=>({site:1,tod:.60,days:0,hs:{},nt:[],rec:{},nk:0,wk:0,prt:[],pks:null,v:2,lon:1,gen:2,keep:[],seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0,drone:0,chis:0,chain:0,fist:0},bst:{},x2t:null,rodN:0,cell:0,dbl:[],spt:'',dyn:0,stash:[],drU:0,yard:{},skT:0,skS:0,sk:[],skNew:0,cz:{glv:0,skn:1,scn:0,lmp:0,spk:0},tl:[0,0,0,0,0,0],geo:[0,0,0,0,0,0],boom:0,tc:{},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
+const newS=()=>({site:1,tod:.60,days:0,hs:{},nt:[],rec:{},nk:0,wk:0,prt:[],pks:null,v:2,lon:1,gen:2,keep:[],seed:58,t:0,money:0,tool:0,up:{bag:0,bat:0,reach:0,light:0,scan:0,jet:0,drone:0,chis:0,chain:0,fist:0},bst:{},x2t:null,rodN:0,cell:0,dbl:[],spt:'',crew:{},box:0,dyn:0,stash:[],drU:0,yard:{},skT:0,skS:0,sk:[],skNew:0,cz:{glv:0,skn:1,scn:0,lmp:0,spk:0},tl:[0,0,0,0,0,0],geo:[0,0,0,0,0,0],boom:0,tc:{},en:100,bag:[],vit:{},finds:[],ch:[],lamps:[],nl:3,pos:[0,0,6.5],yaw:0,pitch:-.98,maxD:0,heart:0,era:0,sold:0,earn:0,digs:0,tips:0,ad:0});
 const val=k=>UP[k].v[S.up[k]],bagMax=()=>ADM.bag&&ADM.on?999:val('bag'),enMax=()=>val('bat'),bonus=()=>1+.02*(Object.keys(S.vit).length+S.finds.length)+.01*yardN(),price=i=>Math.round(info(i).v*bonus()*(DBL.has(i)?2:1));
 // ───────── сохранение: браузер + личное облако страницы ─────────
 const SAVE={key:'kern.save.v1',ready:false,db:null,doc:null,seg:0,
@@ -47,7 +47,7 @@ function loadWorld(sv){const st_=sv?.s?.site===2?2:1;if(st_!==SITE||!ME.under)se
   if(oldG){// раскладка новая, но всё, что игрок уже нашёл, не меняется
    const k=new Set([...S.bag,...S.stash,...Object.values(S.vit).filter(v=>typeof v==='number')]);for(let i=0;i<Math.min(N_,IT.n1)&&k.size<1500;i++)if(IT.s[i]!==T_GONE&&exposed(i))k.add(i);S.keep=[...k].filter(i=>i!=null);const a=IT.t.slice(),b=IT.r.slice();IT.t.set(IT.t2);IT.r.set(IT.r2);for(const i of S.keep){IT.t[i]=a[i];IT.r[i]=b[i]}}}
  for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);dirty.clear();for(let i=0;i<CX*CY*CZ;i++)dirty.add(i);flushChunks();plantGrass();
- if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}yardApply();checkSkins(true);Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});shDirty=true}
+ if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}yardApply();checkSkins(true);S.crew={...S.crew};crewReset();Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});shDirty=true}
 // ───────── игрок ─────────
 const P={wj:3,p:[0,0,6],v:[0,0,0],yaw:0,pitch:-.5,fuel:1,g:true,bob:0,cl:0,sky:1,shake:0,fl:0,dmg:0,land:0};
 const IN={mx:0,my:0,jump:false,act:false,actT:0,up:0};
@@ -170,7 +170,7 @@ function stepStuck(dt,d){const K=STK;if(d<1.5||S.en>=needE()||P.sky>.97&&d<2)ret
 function stepGame(dt){S.t+=dt;stepDay(dt);const x0=P.p[0],z0=P.p[2];const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n;i++)stepPlayer(dt/n);if(P.g)S.wk+=Math.min(.3,Math.hypot(P.p[0]-x0,P.p[2]-z0));follow(dt);{const ch=heldSp()==='chain'&&!P.arm;TG=aim(ch?CHR:undefined);if(ch&&TG&&TG.k!=='rock'&&TG.k!=='item'&&TG.t>val('reach')+.8)TG=null}stepAct(dt);if(scanT>0)scanT-=dt;S.pos=P.p.map(v=>+v.toFixed(2));S.yaw=+P.yaw.toFixed(3);S.pitch=+P.pitch.toFixed(3);
  const d=Math.max(0,H(P.p[0],P.p[2])-P.p[1]);if(d>S.maxD){S.maxD=+d.toFixed(1)}const L=layerAt(d);if(d>.8&&L!==lastL&&L.y>(S.lay||0)){S.lay=L.y;bigNote(L.n,'Глубина '+L.y+' м');AU.via('cave',()=>AU.boom(.35))}lastL=L;
  ADITS.forEach((A,i)=>{if(!(S.ad>>i&1)&&Math.abs(P.p[1]-A.y)<1.2){for(let s=0;s<A.p.length;s++)if(Math.hypot(P.p[0]-A.p[s][0],P.p[2]-A.p[s][1])<4){S.ad|=1<<i;bigNote(A.n,A.s);break}}});
- if(ADM.on&&ADM.en){S.en=enMax();P.fuel=1}stepLight(dt,d);stepMore(dt,d);stepBoost(dt,d);stepStuck(dt,d);if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&(DAY.nt>.4?SITE===1&&Math.random()<.35&&AU.owl():DAY.fall<.4&&AU.bird())}
+ if(ADM.on&&ADM.en){S.en=enMax();P.fuel=1}stepLight(dt,d);stepMore(dt,d);stepBoost(dt,d);stepCrew(dt);stepStuck(dt,d);if(S.heart===1&&nearShop())finale();if(d<1)P.lw=0;else if(!P.lw&&!S.up.jet&&d>3&&S.en<enMax()*.25){P.lw=1;say('Заряда мало. Оставь на ступеньки наверх',3.5)}SAVE.tick(dt);drip-=dt;if(drip<0){drip=1.5+Math.random()*5;P.sky<.15?AU.drip():P.sky>.8&&(DAY.nt>.4?SITE===1&&Math.random()<.35&&AU.owl():DAY.fall<.4&&AU.bird())}
  if(d>49&&!S.heart){P.hb=(P.hb||0)-dt;const q=Math.hypot(P.p[0]-HEART[0],P.p[1]-HEART[1],P.p[2]-HEART[2]);if(P.hb<0){P.hb=SITE===2?1.85:1.15;AU.beat(clamp(1.1-q/18,.08,1))}}}
 // частицы, осколки, падающие камни
 function stepFx(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;if(q.l<=0){parts[i]=parts[parts.length-1];parts.pop();continue}q.v[1]-=q.g*dt*9;const k=Math.exp(-dt*(q.ad?.6:2.2));q.v=mul(q.v,k);q.p=add(q.p,mul(q.v,dt));q.s+=q.gr*dt}
