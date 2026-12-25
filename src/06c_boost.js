@@ -33,7 +33,13 @@ function stepBoost(dt,d){if(d>1)for(const k of BK)if(BST[k].d&&bOn(k)){S.bst[k]=
 const SPN={chis:'Стамеска',chain:'Кирка на цепи',fist:'Паровой кулак'},CHR=7,SA={on:0,t:0,h:false,c:0,rel:0,beep:0,fly:null};
 const heldSp=()=>S?.spt&&S.up[S.spt]?S.spt:'',heldId=()=>P.arm?6:heldSp()?7+SPK.indexOf(S.spt):S.tool;
 const saOff=()=>{SA.on=SA.t=SA.c=SA.rel=0;SA.fly=null};
-function swapTool(k){const L=['',...SPK.filter(k=>S.up[k])];if(L.length<2)return;S.spt=k!==undefined?k:L[(L.indexOf(heldSp())+1)%L.length];saOff();sw=null;P.arm=0;AU.noise(2100,2,.12,.06);AU.tone(S.spt?760:560,.06,.12);say(S.spt?SPN[S.spt]:TOOLS[S.tool].n,1.1)}
+// ── колесо выбора: зажал кнопку смены, повёл пальцем на предмет, отпустил. Короткое нажатие берёт прошлый предмет ──
+let WH=null,WHP=null;
+const curK=()=>P.arm?'dyn':heldSp(),whAny=()=>SPK.some(k=>S.up[k])||S.dyn>0||!!P.arm,
+ whS=()=>[{k:'',n:TOOLS[S.tool].n,t:'Копает и собирает',img:TH.tool[S.tool],ok:1},...SPK.map(k=>({k,n:SPN[k],t:{chis:'Режет ступеньки',chain:`Достаёт до ${CHR} м`,fist:'Держи и отпусти'}[k],img:TH.gear[k],ok:!!S.up[k]})),{k:'dyn',n:'Динамит',t:'Осталось '+S.dyn,img:TH.gear.dyn,ok:S.dyn>0||!!P.arm,c:S.dyn}];
+function whPick(k){const c=curK();if(k===c)return;if(k==='dyn'){if(!S.dyn){say('Динамит кончился. Купи в мастерской',2);return AU.no()}WHP=c;armDyn();if(P.arm&&S.boom)say('Динамит',1.1)}else{if(k&&!S.up[k]){say(SPN[k]+': купи в мастерской',2);return AU.no()}WHP=c;swapTool(k)}vib('light')}
+function whTap(){const c=curK(),L=whS().filter(q=>q.ok).map(q=>q.k);if(L.length<2)return;const k=WHP!=null&&WHP!==c&&L.includes(WHP)?WHP:L[(L.indexOf(c)+1)%L.length];whPick(k);if(!CFG.wh){CFG.wh=1;cfg();say('Зажми кнопку, чтобы выбрать из всех',3)}}
+function swapTool(k){const L=['',...SPK.filter(k=>S.up[k])];if(k===undefined&&L.length<2)return;S.spt=k!==undefined?k:L[(L.indexOf(heldSp())+1)%L.length];saOff();sw=null;P.arm=0;AU.noise(2100,2,.12,.06);AU.tone(S.spt?760:560,.06,.12);say(S.spt?SPN[S.spt]:TOOLS[S.tool].n,1.1)}
 const lowE=e=>{if(S.en>=e)return false;say(S.en<needE()?'Заряд кончился. Подзарядись в мастерской':'На такой удар заряда не хватит',2.6);AU.no();IN.lk=1;return true},whiff=()=>AU.via('dig',()=>AU.noise(1100,.6,.05,.12));
 const outside=p=>{if(Math.max(Math.abs(p[0]),Math.abs(p[2]))>19.2||p[1]<-60){say('Дальше порода участка кончается');return true}return false};
 function stepSpec(dt,k){dt*=pK();const pickUp=()=>{if(TG&&TG.k!=='rock'&&TG.t<=val('reach')+.8){if(IN.actT<=0&&take())IN.actT=.24;return true}return false};

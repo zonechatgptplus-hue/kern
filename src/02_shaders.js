@@ -28,7 +28,7 @@ vec3 fog(vec3 c,vec3 P){vec3 D=P-uCam;float d=length(D);D/=d;float f=1.-exp(-d*u
 vec3 bmp(vec3 P,vec3 N,float h,float k){vec3 dx=dFdx(P),dy=dFdy(P),a=cross(dy,N),b=cross(N,dx);float e=dot(dx,a);if(abs(e)<1e-14)return N;vec3 g=sign(e)*(dFdx(h)*a+dFdy(h)*b);return normalize(abs(e)*N-g*k);}
 `;
 const VO=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in vec3 aM;layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;layout(location=7)in vec4 i2;layout(location=8)in vec4 i3;`;
-const WIND=`vec3 wp(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;if(aM.x>3.5&&aM.x<4.5){float w=aM.y;p.x+=w*(sin(uTime*1.6+p.x*.35+p.z*.5)*.09+sin(uTime*4.1+p.x*2.+p.z)*.025);p.z+=w*cos(uTime*1.3+p.z*.4)*.05;float d=distance(p.xz,uCam.xz);if(aM.z>.5){float k=1.-smoothstep(30.,42.,d);p=mix(i3.xyz-vec3(0,.2,0),p,k);}}return p;}`;
+const WIND=`vec3 wp(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;if(aM.x>3.5&&aM.x<4.5){float w=aM.y;p.x+=w*(sin(uTime*1.6+p.x*.35+p.z*.5)*.09+sin(uTime*4.1+p.x*2.+p.z)*.025);p.z+=w*cos(uTime*1.3+p.z*.4)*.05;float d=distance(p.xz,uCam.xz);if(aM.z>.5){float k=(1.-smoothstep(30.,42.,d))*smoothstep(.55,1.5,distance(i3.xyz,uCam));p=mix(i3.xyz-vec3(0,.2,0),p,k);}}return p;}`;
 let PT,PO,PS,PSo,PSky,PPart,PBr,PDn,PUp,PCo,PGl,PDf;
 function shaders(){
 PO=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;out vec3 vP,vN,vC,vM,vL;out vec4 vT;flat out float vMt;${WIND}
