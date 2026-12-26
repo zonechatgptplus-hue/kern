@@ -3483,7 +3483,7 @@ function finale2(){S.heart=2;S.hs[2]=2;S.money+=10000000;S.earn+=10000000;SAVE.l
 
 // ───────── третья глава: приезд и финал ─────────
 const NORTH=()=>snd('f7',[
- {cap:'Шестые сутки. Дальше льда дороги нет.',d:6.2,fov:40,tod:.775,au:.35,on(){AU.pad([36,43,48,55],.05,14);AU.noise(300,.5,.12,6,'lowpass',0,.5)},fr:move([-34,5.5,-62],[-27,4.2,-55],[-58,6,-104],[-52,6,-100])},
+ {cap:'Шестые сутки. Дальше льда дороги нет.',d:6.2,fov:46,tod:.775,au:1.15,on(){AU.pad([36,43,48,55],.05,14);AU.noise(300,.5,.12,6,'lowpass',0,.5)},fr(q,t){const k=t/q.d,e=(k*k*(3-2*k))*.55+k*.45,z=lerp(58,34,e),x=lerp(2.5,-.5,e),s=sstep(-.12,.55,k);view.m=lookAt([x,Math.max(H(x,z),H(x,z-3))+lerp(2.9,2.1,e),z],[lerp(-15,-7,s),lerp(27,9.5,s),-60])}},
  {cap:'Станция «Север-9». Компания прошла тридцать один метр, потом трубу порвало.',d:6,fov:46,tod:.79,au:.7,fr(q,t){const k=sstep(0,1,t/q.d);view.m=lookAt(mix3([9,2.2,-13],[5,3.2,-15],k),mix3([MILL[0]+1,6.5,MILL[1]],[MILL[0]+1,9.5,MILL[1]],k))}},
  {cap:'Лёд прозрачный. Сначала увидишь, потом докопаешься.',d:5.4,fov:62,lr:9,head:.5,fr(q,t){const c=CAVES[1].c,a=.6+t*.15;view.m=lookAt(add(c,[Math.cos(a)*1.9,.2,Math.sin(a)*1.9]),add(c,[-Math.cos(a)*2.6,.1+t*.06,-Math.sin(a)*2.6]))}},
  {cap:'Ниже тридцати метров вода. Там плавают.',d:5.4,fov:58,lr:9,head:.45,on(){view.uw=1;AU.noise(220,.6,.30,5,'lowpass',0,.7)},off(){view.uw=0},fr(q,t){const c=CAVES[3].c,a=2.1+t*.13;view.m=lookAt([c[0]+Math.cos(a)*2.5,c[1]-.6+t*.12,c[2]+Math.sin(a)*2.5],[c[0]-Math.cos(a)*2,c[1]+.5,c[2]-Math.sin(a)*2])}},
