@@ -34,7 +34,7 @@ const view={m:I4(),fov:70*Math.PI/180,tool:-1,toolM:null,head:1,dim:1,vig:.75,ex
 // кернит светится в такт Второму Сердцу
 const kePls=()=>.75+.9*Math.pow(Math.max(0,Math.sin(T0*1.7)),6)+.5*Math.pow(Math.max(0,Math.sin(T0*1.7+1)),8);
 const SPIN=i=>{const s=IT.seed[i];return mmm(mRy(s%628/100),mRx((s>>4)%628/100))};
-function render(dt){if(view.ice)return renderIce(dt);const cam=[view.m[12],view.m[13],view.m[14]],fw=xd(view.m,[0,0,-1]),ri=xd(view.m,[1,0,0]),up=xd(view.m,[0,1,0]);T0+=dt;
+function render(dt){if(view.ice)return renderIce(dt);if(view.moo)return renderMoon(dt);const cam=[view.m[12],view.m[13],view.m[14]],fw=xd(view.m,[0,0,-1]),ri=xd(view.m,[1,0,0]),up=xd(view.m,[0,1,0]);T0+=dt;
  const Q=dayU(),YM=[...yardPush(),...jeepPush()];RGP=rigPush(cam);flushChunks(blasts.length?5:12,cam);shT-=dt;{const a=dot(shDir,DAY.dir);if(a<.99995){shDirty=true;if(a<(CN?.list[CN.i]?.snow!=null?.9992:.985))shT=-1}}if(shDirty&&shT<0&&(cam[1]>-24||view.cut)){shadows(T0,cam);shT=.22}
  const depth=H(cam[0],cam[2])-cam[1],sv=skyV(...cam);skyS+=(sv-skyS)*Math.min(1,dt*3.5);if(view.cut){skyS=sv;view.cut=false}P.sky=skyS;const lt=litK(),out=depth<4||skyS>.03;
  const asp=W/HH,VP=mm(persp(view.fov,asp,.06,view.map?.far||700),invR(view.m)),pl=planes(VP);headS+=(clamp(1-lt*1.5)-headS)*Math.min(1,dt*4);const LR=val('light'),tv=view.lr||(mode==='trailer'?9:0),hr=tv||LR||2,hk=view.lr||mode==='trailer'?1:mode==='play'||mode==='pause'||mode==='vitr'||mode==='photo'?HL.k:0,dk=(1-hk)*clamp(1-u0(lt))*(PH.on?0:1);
