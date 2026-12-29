@@ -28,6 +28,8 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
    // чёрный фон держим, пока первый кадр заставки не нарисован: меню под ним мелькать не должно
    setTimeout(()=>{ident(go);requestAnimationFrame(()=>requestAnimationFrame(()=>{$('boot').hidden=true}))},300)}
  }catch(e){console.error(e);$('bt').hidden=false;$('bt').textContent='Не запустилось: '+String(e.message||e).slice(0,160)}}
+// установленная игра открывается и без интернета. В Телеграме это не включаем: там всегда должна быть свежая версия
+if('serviceWorker'in navigator&&/\.github\.io$/.test(location.hostname)&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash+location.search))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 // штольни и пещеры нужны моделям подземелья до загрузки сейва
 function loadWorldLite(){genField()}
 window.claude?.hot?.snapshot?.(()=>S&&playing()?{s:SAVE.obj(),log:digLog.join('')}:{});
