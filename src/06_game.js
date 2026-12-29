@@ -46,7 +46,7 @@ function loadWorld(sv){const st_=SITES[sv?.s?.site]?sv.s.site:1;ESC=RFQ=null;if(
   if(okN)for(let i=N_;i<IT.n;i++)if(exposed(i))IT.s[i]=T_GONE;
   if(oldG){// раскладка новая, но всё, что игрок уже нашёл, не меняется
    const k=new Set([...S.bag,...S.stash,...Object.values(S.vit).filter(v=>typeof v==='number')]);for(let i=0;i<Math.min(N_,IT.n1)&&k.size<1500;i++)if(IT.s[i]!==T_GONE&&exposed(i))k.add(i);S.keep=[...k].filter(i=>i!=null);const a=IT.t.slice(),b=IT.r.slice();IT.t.set(IT.t2);IT.r.set(IT.r2);for(const i of S.keep){IT.t[i]=a[i];IT.r[i]=b[i]}}}
- for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);dirty.clear();for(let i=0;i<CX*CY*CZ;i++)dirty.add(i);flushChunks();plantGrass();
+ for(let i=0;i<IT.n;i++)if(IT.s[i]!==T_GONE&&exposed(i))seen.add(i);freshWorld();plantGrass();
  if(!sv){S.pos[1]=H(S.pos[0],S.pos[2])+.05}yardApply();checkSkins(true);S.crew={...S.crew};S.prk={...S.prk};S.ord=(S.ord||[]).map(o=>({...o}));Object.assign(P,{p:S.pos.slice(),v:[0,0,0],yaw:S.yaw,pitch:S.pitch,fuel:1,g:true});crewReset();rigBoot();P.rg=0;shDirty=true;init3()}
 // ───────── игрок ─────────
 const P={wj:3,p:[0,0,6],v:[0,0,0],yaw:0,pitch:-.5,fuel:1,g:true,bob:0,cl:0,sky:1,shake:0,fl:0,dmg:0,land:0};

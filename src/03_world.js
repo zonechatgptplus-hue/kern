@@ -32,7 +32,7 @@ function genField(){let o=0;const hs=new Float32Array(NX*NZ);for(let k=0;k<NZ;k+
 // ───────── копание ─────────
 const dirty=new Set();let shDirty=true;
 const ckey=(x,y,z)=>x+CX*(z+CZ*y);
-function markDirty(i0,j0,k0,i1,j1,k1){const f=v=>Math.floor(v/CH);for(let y=Math.max(0,f(j0-2));y<=Math.min(CY-1,f(j1+2));y++)for(let z=Math.max(0,f(k0-2));z<=Math.min(CZ-1,f(k1+2));z++)for(let x=Math.max(0,f(i0-2));x<=Math.min(CX-1,f(i1+2));x++)dirty.add(ckey(x,y,z))}
+function markDirty(i0,j0,k0,i1,j1,k1){const f=v=>Math.floor(v/CH);for(let y=Math.max(0,f(j0-2));y<=Math.min(CY-1,f(j1+2));y++)for(let z=Math.max(0,f(k0-2));z<=Math.min(CZ-1,f(k1+2));z++)for(let x=Math.max(0,f(i0-2));x<=Math.min(CX-1,f(i1+2));x++){const c=ckey(x,y,z);dirty.add(c);AIR[c]=0}STR.ver++}
 // выемка: шар, срезанный снизу плоскостью clip (чтобы не портить пол). Возвращает, сколько породы убрано
 function carve(x,y,z,r,clip=-1e9,mark=true){const m=r+.95,i0=Math.max(2,Math.ceil((x-m-OX)/CE)),i1=Math.min(NX-3,Math.floor((x+m-OX)/CE)),j0=Math.max(7,Math.ceil((y-m-OY)/CE)),j1=Math.min(NY-1,Math.floor((y+m-OY)/CE)),k0=Math.max(2,Math.ceil((z-m-OZ)/CE)),k1=Math.min(NZ-3,Math.floor((z+m-OZ)/CE));let n=0;
  for(let j=j0;j<=j1;j++){const Y=OY+j*CE,dy=Y-y,c=clip-Y;if(c>=1)continue;for(let k=k0;k<=k1;k++){const dz=OZ+k*CE-z,q=dy*dy+dz*dz;let o=fi(i0,j,k);for(let i=i0;i<=i1;i++,o++){const dx=OX+i*CE-x;let v=Math.sqrt(q+dx*dx)-r;if(c>v)v=c;if(v>=1)continue;v*=127;if(v<F[o]){if(F[o]>0)n+=(F[o]-Math.max(v,0))/127*(v<0?1:.3);F[o]=v<-127?-127:v}}}}
@@ -92,7 +92,8 @@ function meshChunk(ci){const cx=ci%CX,cz=(ci/CX|0)%CZ,cy=ci/(CX*CZ)|0,X=cx*CH-1,
   if(a!==SS[o+a1]>0)Q(a,id(i,j-1,k-1),id(i,j,k-1),id(i,j,k),id(i,j-1,k));if(a!==SS[o+a3]>0)Q(a,id(i-1,j,k-1),id(i-1,j,k),id(i,j,k),id(i,j,k-1));if(a!==SS[o+a2]>0)Q(a,id(i-1,j-1,k),id(i,j-1,k),id(i,j,k),id(i-1,j,k))}
  let c=old;if(!c){c=chunks[ci]={va:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),n:0,c:[OX+(cx+.5)*4,OY+(cy+.5)*4,OZ+(cz+.5)*4]};gl.bindVertexArray(c.va);gl.bindBuffer(gl.ARRAY_BUFFER,c.vb);for(let l=0;l<4;l++){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,48,l*12)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.ib)}
  gl.bindVertexArray(c.va);gl.bindBuffer(gl.ARRAY_BUFFER,c.vb);gl.bufferData(gl.ARRAY_BUFFER,VB.subarray(0,nv*12),gl.DYNAMIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,IB.subarray(0,ni),gl.DYNAMIC_DRAW);gl.bindVertexArray(null);c.n=ni;if(c.c[1]>-22)shDirty=true}
-function flushChunks(max=1e9,cam){let L=dirty;if(cam&&dirty.size>max)L=[...dirty].map(c=>[Math.hypot(OX+(c%CX+.5)*4-cam[0],OY+((c/(CX*CZ)|0)+.5)*4-cam[1],OZ+(((c/CX|0)%CZ)+.5)*4-cam[2]),c]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);for(const c of L){meshChunk(c);dirty.delete(c);if(--max<=0)break}}
+// после большой переделки мира ближние куски строятся сразу, а не по чуть-чуть
+function flushChunks(){STR.last=null}
 // ───────── полезные ископаемые ─────────
 const RARE=['обычная','частая','необычная','редкая','очень редкая','легендарная'];
 // обычный камень — ×2,5, остальные породы — ×1,5 от исходного баланса

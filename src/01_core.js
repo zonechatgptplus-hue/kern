@@ -84,7 +84,8 @@ function nets(fn,mn,mx,c){const n=[0,1,2].map(a=>Math.ceil((mx[a]-mn[a])/c)+1),[
 function mesh(g,max=1){gl.bindVertexArray(null);const vb=buf(new Float32Array(g.v)),ib=buf(g.n>65535?new Uint32Array(g.i):new Uint16Array(g.i),gl.ELEMENT_ARRAY_BUFFER),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
  [[0,3,0],[1,3,12],[2,3,24],[3,3,36]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,48,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
  const d=new Float32Array(max*16),nb=buf(d,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(5+i);gl.vertexAttribPointer(5+i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(5+i,1)}gl.bindVertexArray(null);
- return{va,nb,d,max,c:g.i.length,t:g.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,dirty:true}}
+ const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let o=0;o<g.v.length;o+=12)for(let k=0;k<3;k++){const q=g.v[o+k];if(q<bb[k])bb[k]=q;if(q>bb[k+3])bb[k+3]=q}
+ return{bb,bs:g.v.length?[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2,Math.hypot(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])/2]:null,va,nb,d,max,c:g.i.length,t:g.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,dirty:true}}
 function put(m,i,x,r=1,g=1,b=1,w=1){const d=m.d,o=i*16;d[o]=x[0];d[o+1]=x[1];d[o+2]=x[2];d[o+3]=r;d[o+4]=x[4];d[o+5]=x[5];d[o+6]=x[6];d[o+7]=g;d[o+8]=x[8];d[o+9]=x[9];d[o+10]=x[10];d[o+11]=b;d[o+12]=x[12];d[o+13]=x[13];d[o+14]=x[14];d[o+15]=w;m.dirty=true}
 const push=(m,x,r,g,b,w)=>{if(m.n<m.max)put(m,m.n++,x,r,g,b,w)};
 function draw(m){if(!m.n)return;if(m.dirty){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}gl.bindVertexArray(m.va);gl.drawElementsInstanced(gl.TRIANGLES,m.c,m.t,0,m.n)}
