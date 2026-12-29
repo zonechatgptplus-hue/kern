@@ -232,44 +232,56 @@ const push=(m,x,r,g,b,w)=>{if(m.n<m.max)put(m,m.n++,x,r,g,b,w)};
 function draw(m){if(!m.n)return;if(m.dirty){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}gl.bindVertexArray(m.va);gl.drawElementsInstanced(gl.TRIANGLES,m.c,m.t,0,m.n)}
 // ───────── графика: двенадцать эффектов, каждый со своим выключателем ─────────
 // GX.v — сила эффекта сейчас (0…1, плавно), CFG.gx — что выбрал игрок, GX.lod — что игра пригасила сама, если телефон не успевает
-const GXL=[['noi','Шум',4],['nrm','Нормали',4],['rgh','Шероховатость',4],['cao','Тени у предметов',3],['hdr','Небо HDRI',5],['sof','Мягкие тени',3],['ref','Отражения',2],['prt','Частицы',5],['sss','Свет в снегу',5],['vol','Объёмный свет',2],['mbl','Размытие',3],['grd','Цветокоррекция',5]];
-const GX={v:Object.fromEntries(GXL.map(q=>[q[0],1])),lod:0,n:0,cmp:0,dead:0,fr:null,pm:null,pc:[0,0,0],cut:1,et:0,dt:.016,T:null,
+const GXL=[['noi','Шум',5],['nrm','Нормали',5],['rgh','Шероховатость',5],['cao','Тени у предметов',4],['hdr','Небо HDRI',9],['sof','Мягкие тени',4],['ref','Отражения',4],['prt','Частицы',9],['sss','Свет в снегу',9],['vol','Объёмный свет',3],['mbl','Размытие',3],['grd','Цветокоррекция',9]];
+// ступени экономии: [чёткость сцены, подробность эффектов]. Сначала сцена рисуется мельче, а резкость достраивается; сами эффекты гаснут только в самом конце
+const GXK=[[1,1],[.90,1],[.82,2],[.74,2],[.66,2],[.60,3],[.54,4],[.46,5]];
+const GX={v:Object.fromEntries(GXL.map(q=>[q[0],1])),lod:0,k:0,q:1,base:1,full:0,cmp:0,dead:0,fr:null,pm:null,pc:[0,0,0],cut:1,et:0,dt:.016,T:null,w:[],wt:0,rest:3,ok:0,hold:12,up:0,md:'',
  want(k){return !GX.dead&&!GX.cmp&&(CFG.gx?.[k]??1)?1:0},
- // третье число в списке: с какой ступени экономии эффект выключается
+ // третье число в списке: с какой подробности эффект выключается
  off(k){return CFG.gxa!==0&&GX.lod>=GXL.find(q=>q[0]===k)[2]},
  step(dt){for(const[k]of GXL){const t=GX.want(k)&&!GX.off(k)?1:0,v=GX.v[k];GX.v[k]=Math.abs(t-v)<.01?t:v+(t-v)*Math.min(1,dt*(GX.cmp?30:7))}},
- // телефон не успевает: сначала меньше отсчётов, потом чёткость, потом самые тяжёлые эффекты
- slow(ms){if(GX.dead||CFG.gxa===0||GX.lod>=4)return false;if(GX.n++%2&&ms<=34&&qual>.55)return false;GX.lod++;CFG.gl=GX.lod;cfg();return ms<=34},
- init(){const t=matchMedia('(pointer:coarse)').matches;GX.lod=CFG.gl!=null?Math.max(t?1:0,CFG.gl-1):t?1:0},
- sz(tex,w,h){const T=GX.T;if(T)for(const k in T)if(T[k]?.f){gl.deleteFramebuffer(T[k].f);gl.deleteTexture(T[k].t)}GX.T={};GX.mk=(k,s)=>GX.T[k]||(GX.T[k]=tex(Math.max(2,w>>s),Math.max(2,h>>s)));GX.cut=1}};
+ // доля точек, в которой рисуется сцена
+ rs(){return GX.full?1:clamp(qual*GX.base*GX.q,.36,1)},
+ set(k,init){GX.k=clamp(k,0,GXK.length-1);const[q,l]=GXK[GX.k],t=GX.touch;GX.q=q;GX.lod=CFG.gxa===0?(t?1:0):!t&&GX.k===0?0:l;GX.w.length=0;GX.wt=0;GX.rest=init?3:1;if(!init){CFG.gk=GX.k;cfg();resizeGL()}},
+ // регулятор: смотрит на середину кадров за полторы секунды, случайные рывки не считает. Стало легко, пробует вернуть ступень назад
+ tick(ms){if(GX.md!==mode){GX.md=mode;GX.rest=Math.max(GX.rest,1.5);GX.w.length=0;GX.wt=0}if(mode==='ident'||mode==='shop'||mode==='boot')return;const s=ms/1000;if(GX.rest>0){GX.rest-=s;return}GX.w.push(ms);GX.wt+=s;if(GX.wt<1.5)return;const a=GX.w.sort((x,y)=>x-y),m=a[a.length>>1];GX.w=[];GX.wt=0;GX.up+=1.5;
+  if(m>21.5){GX.ok=0;if(GX.back){GX.hold=Math.min(240,GX.hold*2);GX.back=0}if(GX.k<GXK.length-1){GX.up=0;GX.set(GX.k+(m>36?2:1))}}
+  else{if(GX.back&&GX.up>6)GX.back=0;GX.ok=m<17.8?GX.ok+1:0;if(GX.ok>=3&&GX.k>0&&GX.up>=GX.hold&&mode!=='trailer'){GX.up=0;GX.ok=0;GX.back=1;GX.set(GX.k-1)}}},
+ init(){GX.touch=matchMedia('(pointer:coarse)').matches;GX.base=GX.touch?.84:(window.devicePixelRatio||1)>1.4?.88:1;if(CFG.q)qual=CFG.q;GX.set(Math.max(0,(CFG.gk||0)-1),1);if(!GX.dead)resizeGL()},
+ sz(w,h){const T=GX.T;if(T)for(const k in T){gl.deleteFramebuffer(T[k].f);gl.deleteTexture(T[k].t)}GX.T={};const F=gl.getExtension('EXT_color_buffer_float');
+  // лёгкие форматы: глубина одним числом, тень двумя, лучи без прозрачности
+  const fm={z:[gl.R16F,gl.RED],a:[gl.RG16F,gl.RG],b:[gl.RG16F,gl.RG],v:F?[gl.R11F_G11F_B10F,gl.RGB]:[gl.RGBA16F,gl.RGBA],w:F?[gl.R11F_G11F_B10F,gl.RGB]:[gl.RGBA16F,gl.RGBA]};
+  GX.mk=(k,s)=>{if(GX.T[k])return GX.T[k];const W=Math.max(2,w>>s),H=Math.max(2,h>>s),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,fm[k][0],W,H,0,fm[k][1],gl.HALF_FLOAT,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return GX.T[k]={t,f,w:W,h:H}};GX.cut=1}};
 // куски, общие для всех шейдеров с освещением
 const GXG=`
 #ifdef GX
 uniform vec4 uGA,uGB;uniform sampler2D uEn,uNm,uPv;uniform mat4 uPM;uniform vec3 uPQ;float gSh=0.,gHt=.5,gRo=.5;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-vec2 eqr(vec3 d){return vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
+// небо лежит в круге, как в рыбьем глазу: без тригонометрии. Ниже горизонта земля
+vec3 envL(vec3 d,float l){vec3 c=textureLod(uEn,d.xz/(1.+max(d.y,0.))*.48+.5,l).rgb;return mix(uGndC*1.25,c,smoothstep(-.18,.03,d.y));}
 // рельеф из карты нормалей: три плоскости мира
 vec3 nmT(vec3 P,vec3 N,vec3 w,float s,float k){vec4 a=texture(uNm,P.zy*s),b=texture(uNm,P.xz*s+.37),c=texture(uNm,P.xy*s+.71);vec2 g=a.zw*w.x+b.zw*w.y+c.zw*w.z;gHt=g.x;gRo=g.y;a=a*2.-1.;b=b*2.-1.;c=c*2.-1.;return normalize(N+k*(w.x*vec3(0.,a.y,a.x)+w.y*vec3(b.x,0.,b.y)+w.z*vec3(c.x,c.y,0.)));}
 // то же для предметов: оси берутся из развёртки
 vec3 nmF(vec3 P,vec3 N,vec2 u,vec2 n,float k){vec3 p1=dFdx(P),p2=dFdy(P),a=cross(p2,N),b=cross(N,p1);vec2 u1=dFdx(u),u2=dFdy(u);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float m=max(dot(T,T),dot(B,B));if(m<1e-24)return N;m=inversesqrt(m);n=n*2.-1.;return normalize(N+(T*n.x+B*n.y)*m*k);}
 // отражение по прошлому кадру: луч идёт по миру, глубина лежит в альфе
-vec4 ssr(vec3 P,vec3 R){float st=.16,t=.10+.16*ign(gl_FragCoord.xy),pt=0.;int n=uGB.w>.75?20:13;for(int i=0;i<20;i++){if(i>=n)break;vec3 q=P+R*t;vec4 c=uPM*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<.002||u.y<.002||u.x>.998||u.y>.998)break;
+vec4 ssr(vec3 P,vec3 R){float st=.16,t=.10+.16*ign(gl_FragCoord.xy),pt=0.;int n=uGB.w>.75?20:uGB.w>.4?11:8;for(int i=0;i<20;i++){if(i>=n)break;vec3 q=P+R*t;vec4 c=uPM*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<.002||u.y<.002||u.x>.998||u.y>.998)break;
   float a=textureLod(uPv,u,0.).a,df=distance(q,uPQ)-(a<.004?900.:(1./a-1.)*10.);
-  if(df>.015&&a<.93){if(df<st*1.7+.22){float lo=pt,hi=t;for(int j=0;j<4;j++){float m=(lo+hi)*.5;c=uPM*vec4(P+R*m,1.);vec2 e=c.xy/c.w*.5+.5;float b=textureLod(uPv,e,0.).a;if(distance(P+R*m,uPQ)>(b<.004?900.:(1./b-1.)*10.)){hi=m;u=e;}else lo=m;}
+  if(df>.015&&a<.93){if(df<st*1.7+.22){float lo=pt,hi=t;for(int j=0;j<(n>13?4:3);j++){float m=(lo+hi)*.5;c=uPM*vec4(P+R*m,1.);vec2 e=c.xy/c.w*.5+.5;float b=textureLod(uPv,e,0.).a;if(distance(P+R*m,uPQ)>(b<.004?900.:(1./b-1.)*10.)){hi=m;u=e;}else lo=m;}
     vec2 e=smoothstep(0.,.10,u)*smoothstep(1.,.90,u);return vec4(min(textureLod(uPv,u,0.).rgb,vec3(6.)),e.x*e.y*(1.-smoothstep(12.,26.,t)));}}
-  pt=t;t+=st;st*=n>13?1.24:1.42;}return vec4(0.);}
+  pt=t;t+=st;st*=n>13?1.24:n>9?1.50:1.75;}return vec4(0.);}
 #endif
 `;
 // мягкая тень: чем дальше то, что её бросает, тем шире размытый край
 const GXS=`
 #ifdef GX
-float shS(vec3 P,vec3 N,float hard){float c=clamp(dot(N,uSun),.18,1.),tg=sqrt(1.-c*c)/c;vec4 q=uSM*vec4(P+N*.10,1.);vec3 s=q.xyz*.5+.5;float t=1./SHSZ.,r=ign(gl_FragCoord.xy)*6.2832;vec2 e=vec2(cos(r),sin(r));mat2 M=mat2(e.x,e.y,-e.y,e.x);
- float a=0.,f1=0.,f2=0.;for(int i=0;i<4;i++){vec2 o=M*(i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.))*(i%2==0?7.5:4.5)*t;float z=s.z-.0007-.0015*tg;a+=texture(uSh,vec3(s.xy+o,z));f1+=texture(uSh,vec3(s.xy+o,z-.0055));f2+=texture(uSh,vec3(s.xy+o,z-.030));}
- if(a>3.99&&hard>.99)return 1.;float k=clamp((1.-f1*.25)*.55+(1.-f2*.25)*.75,0.,1.),R=mix(1.1,7.5,k);int n=uGB.w>.75?12:7;float w=0.;for(int i=0;i<12;i++){if(i>=n)break;float l=sqrt((float(i)+.5)/float(n)),g=float(i)*2.39996;vec2 o=M*vec2(cos(g),sin(g))*l*R*t;w+=texture(uSh,vec3(s.xy+o,s.z-.0006-.00022*tg*l*R));}return w/float(n);}
+float shS(vec3 P,vec3 N,float hard){float c=clamp(dot(N,uSun),.18,1.),tg=sqrt(1.-c*c)/c;vec4 q=uSM*vec4(P+N*.10,1.);vec3 s=q.xyz*.5+.5;float t=1./SHSZ.,r=ign(gl_FragCoord.xy)*6.2832;vec2 e=vec2(cos(r),sin(r))*6.*t,p=vec2(-e.y,e.x);float z=s.z-.0007-.0013*tg;
+ float a=texture(uSh,vec3(s.xy+e,z))+texture(uSh,vec3(s.xy-e,z))+texture(uSh,vec3(s.xy+p,z))+texture(uSh,vec3(s.xy-p,z));if(a>3.99)return 1.;if(a<.01)return 0.;
+ float f1=texture(uSh,vec3(s.xy+e*.8,z-.0055))+texture(uSh,vec3(s.xy-e*.8,z-.0055)),f2=texture(uSh,vec3(s.xy+p*.8,z-.028))+texture(uSh,vec3(s.xy-p*.8,z-.028)),k=clamp((1.-f1*.5)*.55+(1.-f2*.5)*.75,0.,1.),R=mix(1.1,7.5,k);int n=uGB.w>.75?12:uGB.w>.4?6:5;float w=0.;vec2 x=e/6.,y=p/6.;
+ for(int i=0;i<12;i++){if(i>=n)break;float l=sqrt((float(i)+.5)/float(n))*R,g=float(i)*2.39996;w+=texture(uSh,vec3(s.xy+(x*cos(g)+y*sin(g))*l,s.z-.0006-.00022*tg*l));}return w/float(n);}
 #endif
 `;
 const FS0=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
-let PNm,PAo,PAb,PVo;
+let PNm,PZ,PAo,PAb,PVo;
 function shadersGX(){if(!GXH)return;
 // карта рельефа: сколы, трещины и зерно. Считается один раз на видеокарте. RG — нормаль, B — высота, A — шероховатость
 PNm=prog(FS0,`in vec2 vU;out vec4 o;
@@ -279,18 +291,19 @@ float vn(vec2 u,int m,uint s){u*=float(m);ivec2 i=ivec2(floor(u));vec2 f=fract(u
 float fc(vec2 u,int m,uint s,out float ed){u*=float(m);ivec2 i=ivec2(floor(u));float a=9.,b=9.,h=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 c=i+ivec2(x,y);vec3 r=h3(c,m,s),q=h3(c,m,s+7u);vec2 d=u-vec2(c)-r.xy;float l=dot(d,d);if(l<a){b=a;a=l;h=r.z*.55+dot(d,q.xy-.5)*1.1;}else if(l<b)b=l;}ed=sqrt(b)-sqrt(a);return h;}
 float H(vec2 u){float e1,e2,e3;vec2 w=u+(vec2(vn(u,9,3u),vn(u,9,4u))-.5)*.05;float a=fc(w,6,11u,e1),b=fc(w,15,23u,e2),c=fc(u,38,37u,e3);float f=vn(u,8,5u)*.5+vn(u,19,6u)*.27+vn(u,43,8u)*.15+vn(u,97,9u)*.08;return a*.34*smoothstep(0.,.16,e1)+b*.20*smoothstep(0.,.2,e2)+c*.075+f*.42+vn(u,180,10u)*.045;}
 void main(){float e=1./512.,h=H(vU),x=H(vU+vec2(e,0.)),y=H(vU+vec2(0.,e));vec2 g=vec2(h-x,h-y)*11.;vec3 n=normalize(vec3(g,1.));float q;float bl=vn(vU,5,31u)*.5+vn(vU,13,32u)*.3+vn(vU,60,33u)*.2;o=vec4(n.xy*.5+.5,clamp(h,0.,1.),clamp((bl-.5)*1.9+.5,0.,1.));}`);
+PZ=prog(FS0,`in vec2 vU;out vec4 o;uniform sampler2D uT;void main(){float a=textureLod(uT,vU,0.).a;o=vec4(a>.912?-1.:a<.004?600.:(1./a-1.)*10.,0.,0.,1.);}`);
 // тени там, где предметы касаются друг друга: у колёс, под камнями, в углах
 PAo=prog(FS0,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uTan,uPx;uniform float uQ;
-float ds(vec2 u){float a=textureLod(uT,u,0.).a;return a<.004?600.:(1./a-1.)*10.;}vec3 vp(vec2 u){return normalize(vec3((u*2.-1.)*uTan,-1.))*ds(u);}
-void main(){float a0=textureLod(uT,vU,0.).a;vec3 P=vp(vU);float d=-P.z;if(a0>.915||d>46.){o=vec4(1.,d,0.,1.);return;}
+vec3 ry(vec2 u){return normalize(vec3((u*2.-1.)*uTan,-1.));}vec3 vp(vec2 u){return ry(u)*abs(textureLod(uT,u,0.).r);}
+void main(){float a0=textureLod(uT,vU,0.).r;vec3 P=ry(vU)*a0;float d=-P.z;if(a0<0.||d>46.){o=vec4(1.,d,0.,1.);return;}
  vec2 e=uPx*clamp(.055/(d*2.*uTan.y*uPx.y),1.,12.);vec3 l=P-vp(vU-vec2(e.x,0.)),r=vp(vU+vec2(e.x,0.))-P,b=P-vp(vU-vec2(0.,e.y)),t=vp(vU+vec2(0.,e.y))-P,N=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(b.z)<abs(t.z)?b:t));
- float R=.50+.028*d,rs=min(R/(d*2.*uTan.y),.16),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,oc=0.;int n=uQ>.75?11:6;
- for(int i=0;i<11;i++){if(i>=n)break;float k=(float(i)+.6)/float(n),g=float(i)*2.39996+j;vec2 u=vU+vec2(cos(g)*uTan.y/uTan.x,sin(g))*k*rs;if(textureLod(uT,u,0.).a>.93)continue;vec3 v=vp(u)-P;float q=dot(v,v);oc+=max(dot(N,v)/sqrt(q+1e-5)-(.12+.004*d+.02/d),0.)*clamp(1.-q/(R*R*1.6),0.,1.);}
+ float R=.50+.028*d,rs=min(R/(d*2.*uTan.y),.16),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,oc=0.;int n=uQ>.75?11:uQ>.4?6:5;
+ for(int i=0;i<11;i++){if(i>=n)break;float k=(float(i)+.6)/float(n),g=float(i)*2.39996+j;vec2 u=vU+vec2(cos(g)*uTan.y/uTan.x,sin(g))*k*rs;float z=textureLod(uT,u,0.).r;if(z<0.)continue;vec3 v=ry(u)*z-P;float q=dot(v,v);oc+=max(dot(N,v)/sqrt(q+1e-5)-(.12+.004*d+.02/d),0.)*clamp(1.-q/(R*R*1.6),0.,1.);}
  float s=1.-oc*2.5/float(n);o=vec4(mix(clamp(s*s*(1.6-.6*s),.12,1.),1.,smoothstep(26.,46.,d)),d,0.,1.);}`);
 PAb=prog(FS0,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uPx;void main(){vec4 c=texture(uT,vU);float s=c.r,w=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){if(x==0&&y==0)continue;vec4 t=texture(uT,vU+vec2(x,y)*uPx);float k=max(0.,1.-abs(t.g-c.g)/(.04*c.g+.05));s+=t.r*k;w+=k;}o=vec4(s/w,c.g,0.,1.);}`);
 // лучи: солнце сквозь проём, пыль в луче фонаря, ореолы ламп
 PVo=prog(FS0,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform mat4 uCW;uniform vec2 uTan;uniform vec4 uDn;uniform float uQ;${LIGHT}
-void main(){vec3 D=normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.));float a=textureLod(uT,vU,0.).a,d=a<.004?90.:a>.912?4.:(1./a-1.)*10.,j=ign(gl_FragCoord.xy);vec3 c=vec3(0.);int n=uQ>.75?14:8;
+void main(){vec3 D=normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.));float a=textureLod(uT,vU,0.).r,d=a<0.?4.:min(a,90.),j=ign(gl_FragCoord.xy);vec3 c=vec3(0.);int n=uQ>.75?14:uQ>.4?7:5;
  if(uDn.x>0.){float L=min(d,34.),s=0.;for(int i=0;i<14;i++){if(i>=n)break;float t=(float(i)+j)/float(n),k=t*t*L;vec3 P=uCam+D*k;vec3 q=(uSM*vec4(P,1.)).xyz*.5+.5;float v=q.x<.004||q.y<.004||q.x>.996||q.y>.996?1.:texture(uSh,vec3(q.xy,q.z-.0009));s+=v*2.*t*(.55+.9*texture(uN,P.xz*.05+vec2(P.y*.07+uTime*.006,uTime*.004)).r);}
   float m=max(dot(D,uSun),0.);c+=uSunC*s*L/float(n)*uDn.x*(.16+.42*m*m*m+1.1*pow(m,14.));}
  if(uDn.y>0.&&uHK.y>.01){float L=min(d,uHK.x*.8),s=0.;for(int i=0;i<14;i++){if(i>=n)break;float t=(float(i)+j)/float(n),k=.6+t*max(L-.6,0.);vec3 P=uCam+D*k,q=P-uHP;float l=length(q);float cn=smoothstep(uHK.w,uHK.z,dot(q/l,uHD)),f=max(1.-l/uHK.x,0.);float ds=texture(uN,vec2(P.x*.31+P.y*.23+uTime*.020,P.z*.31-P.y*.19-uTime*.013)).r*.75+texture(uN,vec2(P.x+P.z*.6,P.y-P.z*.5)*.9+uTime*.03).r*.4;s+=cn*f*f*smoothstep(.20,.75,ds)/(1.+l*.55);}c+=uHC*uHK.y*s*max(L-.6,0.)/float(n)*uDn.y;}
@@ -300,17 +313,18 @@ void main(){vec3 D=normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.));float a=textur
 // запасной ход: если видеокарта не приняла новые шейдеры, игра запускается с прежней картинкой
 let GXH='#define GX 1\n';
 function gxInit(){if(!GXH)return;try{const n=512,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,n,n);gl.disable(gl.DEPTH_TEST);gl.useProgram(PNm.p);gl.bindVertexArray(vEmpty);gl.drawArrays(gl.TRIANGLES,0,3);gl.deleteFramebuffer(f);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);GX.nm=t;
- const e=gl.createTexture(),w=128;gl.bindTexture(gl.TEXTURE_2D,e);gl.texImage2D(gl.TEXTURE_2D,0,HDR?gl.RGBA16F:gl.RGBA8,w,w/2,0,gl.RGBA,HDR?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e,0);GX.en=e;GX.ef=b;GX.ew=w;gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);GX.init()}catch(e){console.error(e);GX.dead=1}}
+ const e=gl.createTexture(),w=64;gl.bindTexture(gl.TEXTURE_2D,e);gl.texImage2D(gl.TEXTURE_2D,0,HDR?gl.RGBA16F:gl.RGBA8,w,w,0,gl.RGBA,HDR?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e,0);GX.en=e;GX.ef=b;GX.ew=w;gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);GX.init()}catch(e){console.error(e);GX.dead=1}}
 // небо снимается в маленькую панораму, и она освещает всё вокруг
-function gxEnv(Q,U){if(GX.v.hdr<=0||!GX.en)return;GX.et-=GX.dt;const k=DAY.y+DAY.fall*.3+SITE;if(!GX.cut&&GX.et>0&&Math.abs(k-(GX.ek??9))<.02)return;GX.et=.7;GX.ek=k;GX.es=SITE;gl.bindFramebuffer(gl.FRAMEBUFFER,GX.ef);gl.viewport(0,0,GX.ew,GX.ew/2);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.useProgram(PSky.p);setU(PSky,{...U,uEq:1,uGn:Q.gnd,uDk:[0,0,0]});gl.bindVertexArray(vEmpty);gl.drawArrays(gl.TRIANGLES,0,3);setU(PSky,{uEq:0});gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.bindTexture(gl.TEXTURE_2D,GX.en);gl.generateMipmap(gl.TEXTURE_2D)}
+function gxEnv(Q,U){if(GX.v.hdr<=0||!GX.en)return;GX.et-=GX.dt;const k=DAY.y+DAY.fall*.3+SITE;if(!GX.cut&&GX.et>0&&Math.abs(k-(GX.ek??9))<.02)return;GX.et=.7;GX.ek=k;GX.es=SITE;gl.bindFramebuffer(gl.FRAMEBUFFER,GX.ef);gl.viewport(0,0,GX.ew,GX.ew);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.useProgram(PSky.p);setU(PSky,{...U,uEq:1,uDk:[0,0,0]});gl.bindVertexArray(vEmpty);gl.drawArrays(gl.TRIANGLES,0,3);setU(PSky,{uEq:0});gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.bindTexture(gl.TEXTURE_2D,GX.en);gl.generateMipmap(gl.TEXTURE_2D)}
 // общий набор значений. Без аргумента всё выключено: мастерская и заставка живут на своём свете
-const gxU=on=>GX.dead||!GXH?{}:{uGA:on?[GX.v.noi,GX.v.nrm,GX.v.rgh,GX.v.sof]:[0,0,0,0],uGB:on?[GX.v.hdr,GX.v.ref,GX.v.sss,GX.lod?.5:1]:[0,0,0,1],uEn:GX.en,uNm:GX.nm,uPv:FB.t,uPM:GX.pm||I4(),uPQ:GX.pc};
+const gxU=on=>GX.dead||!GXH?{}:{uGA:on?[GX.v.noi,GX.v.nrm,GX.v.rgh,GX.v.sof]:[0,0,0,0],uGB:on?[GX.v.hdr,GX.v.ref,GX.v.sss,GX.lod>1?.3:GX.lod?.5:1]:[0,0,0,1],uEn:GX.en,uNm:GX.nm,uPv:FB.t,uPM:GX.pm||I4(),uPQ:GX.pc};
 // цвет: у каждого участка свой тон, под землёй темнее и гуще. [тени, света, сочность, контраст]
 const GRD={1:[[[-.006,.004,.026],[1.0,1.0,.995],.16,.20],[[-.006,.006,.020],[1.02,1.0,.955],.20,.22]],2:[[[.010,.000,.024],[1.03,1.0,.93],.08,.20],[[.004,-.002,.022],[1.08,.98,.90],.24,.24]],3:[[[-.012,.006,.034],[1.0,1.01,1.02],.20,.20],[[-.010,.008,.030],[.96,1.02,1.05],.24,.22]]};
 // перед сборкой кадра: контактные тени и лучи в четверть размера
-function gxPost(){const f=GX.fr,V=GX.v;GX.fr=null;if(!f||GX.dead||!GXH)return{uGx:[0,0,0,0],uAo:TN,uVo:TN};const q=GX.lod?.5:1,o={uGx:[0,0,0,0],uAo:TN,uVo:TN},cine=mode==='trailer';
- if(V.cao>0&&HDR){const a=GX.mk('a',1),b=GX.mk('b',1);blit(PAo,FB.t,a.f,a.w,a.h,{uTan:f.tan,uPx:[1/a.w,1/a.h],uQ:q});blit(PAb,a.t,b.f,b.w,b.h,{uPx:[1/a.w,1/a.h]});o.uGx[0]=V.cao;o.uAo=b.t}
- if(V.vol>0&&HDR&&(f.dn[0]>0||f.dn[1]>0||f.dn[2]>0)){const a=GX.mk('v',2),b=GX.mk('w',2);blit(PVo,FB.t,a.f,a.w,a.h,{...f.U,uCW:f.cw,uTan:f.tan,uDn:f.dn,uQ:q});blit(PUp,a.t,b.f,b.w,b.h,{uPx:[1.5/a.w,1.5/a.h]});o.uGx[1]=V.vol*(cine?.6:1);o.uVo=b.t}
+function gxPost(){const f=GX.fr,V=GX.v;GX.fr=null;if(!f||GX.dead||!GXH)return{uShp:0,uGx:[0,0,0,0],uAo:TN,uVo:TN};const q=GX.lod>1?.3:GX.lod?.5:1,cR=GX.rs(),o={uShp:GX.cmp?0:cR<.995?clamp(.40+(1-cR)*.9,0,.8):0,uPx:[1/FB.w,1/FB.h],uGx:[0,0,0,0],uAo:TN,uVo:TN},cine=mode==='trailer';
+ const vo=V.vol>0&&HDR&&(f.dn[0]>0||f.dn[1]>0||f.dn[2]>0);let z;if(HDR&&(V.cao>0||vo)){z=GX.mk('z',1);blit(PZ,FB.t,z.f,z.w,z.h,{})}
+ if(V.cao>0&&HDR){const a=GX.mk('a',1),b=GX.mk('b',1);blit(PAo,z.t,a.f,a.w,a.h,{uTan:f.tan,uPx:[1/a.w,1/a.h],uQ:q});blit(PAb,a.t,b.f,b.w,b.h,{uPx:[1/a.w,1/a.h]});o.uGx[0]=V.cao;o.uAo=b.t}
+ if(vo){const a=GX.mk('v',2),b=GX.mk('w',2);blit(PVo,z.t,a.f,a.w,a.h,{...f.U,uCW:f.cw,uTan:f.tan,uDn:f.dn,uQ:q});blit(PUp,a.t,b.f,b.w,b.h,{uPx:[1.5/a.w,1.5/a.h]});o.uGx[1]=V.vol*(cine?.6:1);o.uVo=b.t}
  if(V.mbl>0&&HDR&&!cine&&!GX.cut){o.uGx[2]=V.mbl;Object.assign(o,{uPM:GX.pm,uCW:f.cw,uTan:f.tan,uCam:f.cam,uMk:Math.min(.95,.0095/Math.max(GX.dt,.004))})}
  if(V.grd>0&&!cine){const G=GRD[SITE]||GRD[1],k=sstep(.05,.5,skyS),n=1-.45*DAY.nt*k,m=(a,b)=>lerp(a,b,k);o.uGx[3]=V.grd;o.uLo=mix3(G[1][0],G[0][0],k);o.uHi=mix3([1,1,1],mix3(G[1][1],G[0][1],k),n);o.uVb=[m(G[1][2],G[0][2])*n,m(G[1][3],G[0][3])]}
  GX.pm=f.VP;GX.pc=f.cam;GX.cut=0;return o}
@@ -361,7 +375,7 @@ vec3 lit(vec3 P,vec3 N,vec3 al,float ro,float me,float ao,float sk){
  vec3 R=reflect(-V,N);float fr=pow(1.-max(dot(N,V),0.),5.);vec3 am=mix(uGndC,uSkyC,N.y*.5+.5),rf=mix(uGndC,uSkyC*1.5,smoothstep(-.3,.6,R.y))*(f0+(1.-ro)*fr*.7)*(1.-ro*.7);
 #ifdef GX
  // панорама неба: рассеянный свет со всех сторон и отражение по шероховатости
- if(uGB.x>0.&&sk>.004){vec3 e=textureLod(uEn,eqr(N),4.).rgb,q=textureLod(uEn,eqr(R),min(ro*6.,5.)).rgb;am=mix(am,e*.86+uSkyC*.10,uGB.x);rf=mix(rf,q*(f0+max(vec3(1.-ro)-f0,0.)*fr)*(1.15-ro*.55),uGB.x);}
+ if(uGB.x>0.&&sk>.004){vec3 e=envL(N,3.6),q=envL(R,min(ro*5.,4.4));am=mix(am,e*.86+uSkyC*.10,uGB.x);rf=mix(rf,q*(f0+max(vec3(1.-ro)-f0,0.)*fr)*(1.15-ro*.55),uGB.x);}
 #endif
  c+=am*ao*sk*df;c+=rf*sk*ao;
  c+=df*vec3(.024,.024,.031)*(.4+.6*ao);
@@ -520,10 +534,10 @@ void main(){vec3 N=normalize(vN),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;vec4 a=tr
  float os=max(vO.r,max(vO.g,vO.b));if(os>.01){float k=smoothstep(.45,.75,b.a*.5+gr*.6)*clamp(os*1.6,0.,1.)*(1.-tu)*(uSt==3?1.-.80*smoothstep(9.,11.,vA.z):1.);c=mix(c,vO/os*.55,k*.6);ro=mix(ro,.3,k);em+=vO*k*.018;}
  float dst=distance(uCam,vP),far=smoothstep(15.,2.5,dst);N=bmp(vP,N,h,.62*far);
 #ifdef GX
- float hrd=(uSt==3?mix(.30,.34,icm):mix(.50,1.,smoothstep(7.,14.,d)))*(1.-.55*tu)*(1.-.45*snw),nr=smoothstep(24.,5.,dst),pud=0.;
+ float hrd=(uSt==3?mix(.30,.34,icm):mix(.50,1.,smoothstep(7.,14.,d)))*(1.-.55*tu)*(1.-.45*snw),nr=smoothstep(uGB.w>.75?24.:14.,uGB.w>.75?5.:4.,dst),pud=0.;
  if(uGA.x+uGA.y+uGA.z>0.){float n1=texture(uN,vP.xz*.021+vP.y*.013).r,n2=texture(uN,vP.xz*.061+vP.y*.043).r,r2=n2;
   c*=mix(1.,mix((.66+.38*n1+.30*n2)*(1.+(gr-.5)*.55*nr),1.,snw*.62),uGA.x);c=mix(c,c*mix(vec3(1.14,1.,.82),vec3(.84,.98,1.14),n1),uGA.x*.75*(1.-snw*.7));
-  if(nr>0.){float k1=uGA.y*hrd*nr;N=nmT(vP,N,w,.36,1.35*k1);r2=mix(n2,gRo,nr);c*=1.+(smoothstep(.12,.62,gHt)-.62)*.75*k1;float n4=smoothstep(7.,2.,dst);if(n4>0.&&k1>0.){N=nmT(vP,N,w,1.55,.95*k1*n4);c*=1.+(smoothstep(.12,.62,gHt)-.62)*.55*k1*n4;}}
+  if(nr>0.){float k1=uGA.y*hrd*nr;N=nmT(vP,N,w,.36,1.35*k1);r2=mix(n2,gRo,nr);c*=1.+(smoothstep(.12,.62,gHt)-.62)*.75*k1;float n4=smoothstep(uGB.w>.4?7.:4.5,uGB.w>.4?2.:1.5,dst);if(n4>0.&&k1>0.){N=nmT(vP,N,w,1.55,.95*k1*n4);c*=1.+(smoothstep(.12,.62,gHt)-.62)*.55*k1*n4;}}
   if(uGA.z>0.){float wt=smoothstep(.44,.68,n2*.62+r2*.38+(uSt==2?-.10:.0)+.05*smoothstep(8.,30.,vA.z))*(1.-tu)*(1.-snw)*smoothstep(1.2,4.,vA.z);ro=mix(ro,clamp(ro+(r2-.5)*.45-.60*wt,.11,1.),uGA.z);c*=1.-.30*wt*uGA.z;}}
  // лужи и гладкий лёд на полу
  float fl=smoothstep(.80,.93,normalize(vN).y);if(uGB.y>0.&&fl>0.&&pz<2.){float pn=texture(uN,vP.xz*.093+.13).r*.62+texture(uN,vP.xz*.31+.4).r*.38,wr=smoothstep(pz-.07,pz,pn)*fl*uGB.y;pud=smoothstep(pz,pz+.035,pn)*fl*uGB.y;bool icy=uSt==3||snw>.0&&uSt==1&&vA.z<1.;c*=1.-(icy?.16:.42)*wr;if(uSt==3&&icm<.5)c=mix(c,vec3(.16,.30,.42),pud*.8);snw*=1.-pud;ro=mix(mix(ro,min(ro,.42),wr),.06,pud);vec2 rp=(texture(uN,vP.xz*(icy?.7:.9)+(icy?0.:uTime*.021)).rb-.5)+(texture(uN,vP.zx*1.7-(icy?0.:uTime*.017)).rb-.5)*.5;N=normalize(mix(N,vec3(rp.x*(icy?.05:.035),1.,rp.y*(icy?.05:.035)),pud));tu*=1.-pud;}
@@ -533,7 +547,7 @@ void main(){vec3 N=normalize(vN),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;vec4 a=tr
 float cv=.55+.45*smoothstep(.0,.35,b.g*.6+b.r*.4);
  vec3 r=lit(vP,N,c*mix(cv,1.,max(tu,pud)),ro,0.,vA.x,vA.y)+em;
 #ifdef GX
- if(pud>.01){vec3 V=normalize(uCam-vP),R=reflect(-V,N);R.y=abs(R.y);float F=(.09+.91*pow(1.-max(dot(N,V),0.),4.))*pud*.92;vec4 s=ssr(vP+N*.02,R);r=mix(r,s.rgb,F*s.a);}
+ if(pud>.01){vec3 V=normalize(uCam-vP),R=reflect(-V,N);R.y=abs(R.y);float F=(.09+.91*pow(1.-max(dot(N,V),0.),4.))*pud*.92;if(F>.10){vec4 s=ssr(vP+N*.02,R);r=mix(r,s.rgb,F*s.a*smoothstep(.10,.15,F));}}
  // снег и лёд пропускают свет: холодная толща, светлые кромки, искры
  if(uGB.z>0.){vec3 V=normalize(uCam-vP);if(snw>.01&&vA.y>.004){float nl=dot(N,uSun),wp=clamp((nl+.5)/1.5,0.,1.),s1=nl>0.?gSh:0.,bk=pow(max(dot(-V,uSun),0.),4.);r+=c*vA.y*snw*uGB.z*(uSunC*vec3(.055,.15,.32)*wp*wp*(1.-.55*s1)+uSunC*vec3(.05,.09,.13)*bk*(1.-max(nl,0.))+uSkyC*vec3(.015,.045,.11));
    if(dst<9.){vec3 q=vP*58.;vec3 ce=floor(q);float hs=fract(sin(dot(ce,vec3(12.9898,78.233,37.719)))*43758.5453);if(hs>.965){float glt=pow(.5+.5*sin(hs*9100.+dot(V,vec3(37.,23.,41.))*7.),24.)*smoothstep(.5,.12,length(q-ce-.5));r+=vec3(1.,1.05,1.15)*glt*snw*uGB.z*(uSunC*s1*max(nl,0.)*2.2+uSkyC*.5*vA.y+uHC*uHK.y*.35/(1.+dst*dst*.3))*smoothstep(9.,4.,dst);}}}
@@ -543,11 +557,11 @@ vec4 sc=scn(vP,normalize(vN));r=mix(r,vec3(dot(r,vec3(.33)))*vec3(.30,.55,.60)+v
 PS=prog(VO+`uniform mat4 uSM;uniform float uTime;uniform vec3 uCam;${WIND}void main(){gl_Position=uSM*vec4(wp(),1.);}`,`void main(){}`);
 PSo=prog(`layout(location=0)in vec3 aP;uniform mat4 uSM;void main(){gl_Position=uSM*vec4(aP,1.);}`,`void main(){}`);
 const FS=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
-PSky=prog(FS,`in vec2 vU;out vec4 o;uniform mat4 uCW;uniform vec2 uTan;uniform vec3 uSun,uMn,uHz,uMd,uZn,uGl,uCa,uCb,uDk;uniform float uTime,uK,uNt,uCv,uAu,uMp,uEq,uHq;uniform vec3 uGn;uniform sampler2D uN;
+PSky=prog(FS,`in vec2 vU;out vec4 o;uniform mat4 uCW;uniform vec2 uTan;uniform vec3 uSun,uMn,uHz,uMd,uZn,uGl,uCa,uCb,uDk;uniform float uTime,uK,uNt,uCv,uAu,uMp,uEq,uHq;uniform sampler2D uN;
 vec3 aur(vec3 D){vec3 c=vec3(0.);float a=atan(D.z,D.x)/6.28318+.013*sin(D.y*9.+uTime*.2),el=D.y;for(int i=0;i<3;i++){float f=float(i);vec2 q=vec2(a*(i==1?3.:2.)+f*.37+uTime*.0009,f*.23+uTime*.002);float e0=.09+.12*f+.46*(texture(uN,q).r-.40),b=a+.030*(texture(uN,vec2(a*4.+f*.19,f*.61+uTime*.002)).r-.5),
   ry=.30+.70*smoothstep(.25,.75,texture(uN,vec2(b*13.+f*.4,.17*f+uTime*.004)).r)*(.45+.9*texture(uN,vec2(b*47.+uTime*.005,.41*f+uTime*.003)).r),h=el-e0,m=smoothstep(.38,.66,texture(uN,vec2(a*2.+.5+f*.27,.4*f+.2+uTime*.0018)).r),p=smoothstep(-.018,.012,h)*exp(-max(h,0.)*(5.6+1.2*f));
   c+=(mix(vec3(.05,1.,.46),vec3(.42,.13,.95),smoothstep(.04,.30,h))*p*ry+vec3(.55,.16,.42)*exp(-abs(h)*80.)*.16*ry)*m*(1.-.12*f);}return c*.62*smoothstep(0.,.09,el);}
-void main(){vec2 n=vU*2.-1.;vec3 D=normalize(mat3(uCW)*vec3(n*uTan,-1.));if(uEq>.5){float a=(vU.x-.5)*6.2831853,e=(vU.y-.5)*3.1415927;D=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));}float y=max(D.y,0.),s=max(dot(D,uSun),0.);
+void main(){vec2 n=vU*2.-1.;vec3 D=normalize(mat3(uCW)*vec3(n*uTan,-1.));if(uEq>.5){vec2 p=(vU-.5)/.48;float r=dot(p,p);D=r<1.?vec3(2.*p.x,1.-r,2.*p.y)/(1.+r):vec3(normalize(p).x,0.,normalize(p).y);}float y=max(D.y,0.),s=max(dot(D,uSun),0.);
  vec3 c=mix(uHz,uMd,smoothstep(0.,.22,y));c=mix(c,uZn,smoothstep(.12,.75,y));c+=uGl*(pow(s,5.)*.45*(1.-y))+uDk*(vec3(.178,.161,.147)*pow(s,60.)*.8);
  if(uNt>0.){vec3 p=D*150.,g=floor(p),e=fract(p)-.5;float r=fract(sin(dot(g,vec3(12.99,78.23,37.72)))*43758.5),b=smoothstep(.9925,1.,r)*smoothstep(.45,.0,length(e));c+=vec3(.75,.82,1.)*b*2.6*uNt*smoothstep(.02,.25,D.y)*(.75+.25*sin(uTime*3.+r*900.));
   float mn=dot(D,uMn);if(mn>.9990){float k=texture(uN,(D.xy-uMn.xy)*9.+.3).r;c=mix(c,vec3(1.75,1.80,1.95)*(.55+.6*k),smoothstep(.99915,.99935,mn)*uNt);if(uMp>0.)c+=vec3(1.5,.9,3.2)*uMp*smoothstep(.99915,.99935,mn)*(.4+.6*smoothstep(.9998,.99995,dot(D,normalize(uMn+vec3(.006,.004,-.004)))));}c+=vec3(.30,.36,.52)*pow(max(mn,0.),220.)*.55*uNt+vec3(.62,.36,1.6)*uMp*(pow(max(mn,0.),90.)*.8+pow(max(mn,0.),900.));}if(uAu>0.&&D.y>0.)c+=aur(D)*uAu;
@@ -560,7 +574,6 @@ void main(){vec2 n=vU*2.-1.;vec3 D=normalize(mat3(uCW)*vec3(n*uTan,-1.));if(uEq>
   float ci=texture(uN,vec2(q.x*.30+q.y*.12,q.y*1.15-q.x*.35)*.42+t*.6).r*texture(uN,q*.55+vec2(t,0.)).r;c=mix(c,mix(uCb,vec3(dot(uCb,vec3(.33))),.4),smoothstep(.27,.62,ci)*.34*hz*uHq*(1.-uNt*.7));
   c=mix(mix(c,cc,cl*.88),mix(c,cn,dn*.95),uHq);c+=uGl*(pow(s,34.)*.34+pow(s,240.)*.9)*uHq*(1.-dn*.8);cl=mix(cl,dn,uHq);
  }else c=mix(c,cc,cl*.88);
- if(uEq>.5)c=mix(c,uGn*1.25,smoothstep(.03,-.18,D.y));
  c+=uDk*smoothstep(.99935,.9997,s)*(1.-cl*.8);o=vec4(c*uK,0.);}`);
 PPart=prog(`layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;uniform mat4 uVP;uniform vec3 uR,uU;out vec2 vU;out vec4 vC;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vU=q;vC=aB;gl_Position=uVP*vec4(aA.xyz+(uR*q.x+uU*q.y)*aA.w,1.);}`,
 `in vec2 vU;in vec4 vC;out vec4 o;void main(){float r=dot(vU,vU);if(r>1.)discard;float a=(1.-r);a*=a;if(vC.a>1.){o=vec4(vC.rgb*a*(vC.a-1.),0.);}else o=vec4(vC.rgb,1.)*(a*vC.a);}`);
@@ -576,14 +589,18 @@ PDf=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uT;uniform vec2 uPx;uniform
 void main(){vec4 s=texture(uT,vU);float c0=abs(coc(dst(s.a)));vec3 c=min(s.rgb,vec3(14.));float w=1.,m=c0;for(int i=1;i<27;i++){float r=sqrt(float(i)/26.),a=float(i)*2.39996;vec2 q=vU+vec2(cos(a),sin(a))*r*uPx*uFo.z;vec4 t=texture(uT,q);float k=coc(dst(t.a)),b=k<0.?-k:min(k,max(c0,.02)*1.6),e=smoothstep(r-.12,r+.02,b);c+=min(t.rgb,vec3(14.))*e;w+=e;m=max(m,k<0.?-k*e:0.);}o=vec4(c/w,m);}`);
 PCo=prog(FS,`in vec2 vU;out vec4 o;uniform sampler2D uT,uB,uD,uL;uniform float uTime,uVig,uDim,uDmg,uEx,uSat,uCi,uDo,uZb,uFr,uUw;uniform sampler2D uNz;uniform vec3 uFl,uGa,uGb;uniform vec4 uRy;
 #ifdef GX
-uniform vec4 uGx;uniform sampler2D uAo,uVo;uniform mat4 uPM,uCW;uniform vec2 uTan,uVb;uniform vec3 uCam,uLo,uHi;uniform float uMk;
+uniform vec4 uGx;uniform sampler2D uAo,uVo;uniform mat4 uPM,uCW;uniform vec2 uTan,uVb;uniform vec3 uCam,uLo,uHi;uniform float uMk,uShp;uniform vec2 uPx;
 vec3 gpx(vec2 u){vec3 c=texture(uT,u).rgb;if(uGx.x>0.)c*=mix(1.,texture(uAo,u).r,uGx.x*(1.-smoothstep(1.1,3.2,max(c.r,max(c.g,c.b)))));return c;}
 #else
 #define gpx(u) texture(uT,u).rgb
 #endif
 vec3 smp(vec2 u){vec3 c=gpx(u);if(uDo>0.){vec4 d=texture(uD,u);c=mix(c,d.rgb,smoothstep(.06,.30,d.a));}return c;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec2 q=vU-.5;vec3 c;if(uCi>0.){vec2 e=q*dot(q,q)*.020*uCi;if(uZb>0.){c=vec3(0);for(int i=0;i<10;i++)c+=smp(vU-q*uZb*float(i)/10.);c*=.1;}else c=vec3(smp(vU-e).r,smp(vU).g,smp(vU+e).b);
+void main(){vec2 q=vU-.5;vec3 c;
+#ifdef GX
+ vec4 c0=texture(uT,vU);float sp=uCi>0.&&(uDo>0.||uZb>0.)?0.:uShp;
+#endif
+ if(uCi>0.){vec2 e=q*dot(q,q)*.020*uCi;if(uZb>0.){c=vec3(0);for(int i=0;i<10;i++)c+=smp(vU-q*uZb*float(i)/10.);c*=.1;}else c=vec3(smp(vU-e).r,smp(vU).g,smp(vU+e).b);
   // анаморфный блик: яркое тянется по горизонтали холодной полосой
   vec3 l=vec3(0);for(float i=-5.;i<5.5;i+=1.){vec3 t=texture(uL,vU+vec2(i*.034,0.)).rgb;l+=max(t-.30,0.)*(1.-abs(i)/6.);}c+=l*vec3(.25,.45,1.)*.075*uCi;
   // лучи: свет солнца сочится между деревьями
@@ -591,10 +608,12 @@ void main(){vec2 q=vU-.5;vec3 c;if(uCi>0.){vec2 e=q*dot(q,q)*.020*uCi;if(uZb>0.)
  }else{c=smp(vU);
 #ifdef GX
   // размытие от поворота камеры. Руки и инструмент остаются резкими
-  if(uGx.z>0.){float a=texture(uT,vU).a;if(a<.915){float d=a<.004?400.:(1./a-1.)*10.;vec4 e=uPM*vec4(uCam+normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.))*d,1.);if(e.w>.02){vec2 v=(vU-(e.xy/e.w*.5+.5))*uMk*uGx.z;float l=length(v);if(l>.0012){v*=min(1.,.030/l);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,w=0.;vec3 s=vec3(0.);for(int i=0;i<8;i++){vec2 u=vU+v*((float(i)+.5+j)/8.-.5);if(texture(uT,u).a>.915)continue;s+=min(gpx(u),vec3(14.));w+=1.;}if(w>0.)c=s/w;}}}}
+  if(uGx.z>0.){float a=c0.a;if(a<.915){float d=a<.004?400.:(1./a-1.)*10.;vec4 e=uPM*vec4(uCam+normalize(mat3(uCW)*vec3((vU*2.-1.)*uTan,-1.))*d,1.);if(e.w>.02){vec2 v=(vU-(e.xy/e.w*.5+.5))*uMk*uGx.z;float l=length(v);if(l>.0022){v*=min(1.,.030/l);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,w=0.;vec3 s=vec3(0.);for(int i=0;i<6;i++){vec4 k=texture(uT,vU+v*((float(i)+.5+j)/6.-.5));if(k.a>.915)continue;s+=min(k.rgb,vec3(14.));w+=1.;}if(w>0.){c=s/w*(uGx.x>0.?mix(1.,texture(uAo,vU).r,uGx.x*(1.-smoothstep(1.1,3.2,max(c.r,max(c.g,c.b))))):1.);sp=0.;}}}}}
 #endif
  }
 #ifdef GX
+  // резкость: сцена нарисована мельче экрана, края восстанавливаются по соседним точкам
+  if(sp>0.){vec3 m=c0.rgb/(1.+c0.rgb),n=texture(uT,vU+vec2(0.,uPx.y)).rgb,e=texture(uT,vU+vec2(uPx.x,0.)).rgb,w=texture(uT,vU-vec2(uPx.x,0.)).rgb,z=texture(uT,vU-vec2(0.,uPx.y)).rgb;n/=1.+n;e/=1.+e;w/=1.+w;z/=1.+z;vec3 lo=min(m,min(min(n,e),min(w,z))),hi=max(m,max(max(n,e),max(w,z))),k=-sqrt(clamp(min(lo,1.-hi)/max(hi,1e-3),0.,1.))*mix(.125,.2,sp),q=clamp((m+(n+e+w+z)*k)/(1.+4.*k),0.,.985);c*=clamp((q/(1.-q)+.002)/(c0.rgb+.002),.6,1.7);}
  if(uGx.y>0.)c+=texture(uVo,vU).rgb*uGx.y*smoothstep(.93,.90,texture(uT,vU).a);
 #endif
  c+=texture(uB,vU).rgb*.55;c*=1.-dot(q,q)*uVig;c+=uFl;c=aces(c*.92*uEx);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l)*mix(vec3(.80,.94,1.25),vec3(1.),clamp(uSat,0.,1.)),c,uSat);c=mix(c,c*c*(3.-2.*c),.22+.16*uCi);if(uCi>0.)c=clamp(c*mix(uGa,uGb,smoothstep(.08,.75,l)),0.,1.);
@@ -2994,11 +3013,11 @@ const app=document.getElementById('app');
 function layout(){const w=innerWidth,h=innerHeight,touch=matchMedia('(pointer:coarse)').matches||window.KERN_TEST==='touch';rot=touch&&h>w*1.02;W=rot?h:w;HH=rot?w:h;app.style.width=W+'px';app.style.height=HH+'px';app.style.transform=rot?`translateX(${w}px) rotate(90deg)`:'none';app.classList.toggle('rot',rot);tgInsets();resizeGL()}
 // в Telegram поверх игры висят его кнопки: отступаем от них
 function tgInsets(){const t=window.Telegram?.WebApp,a=t?.safeAreaInset,b=t?.contentSafeAreaInset;if(!a&&!b)return;const v=k=>(a?.[k]||0)+(b?.[k]||0),m=rot?{sl:'top',sr:'bottom',st:'right',sb:'left'}:{sl:'left',sr:'right',st:'top',sb:'bottom'};for(const k in m)app.style.setProperty('--'+k,v(m[k])+'px')}
-function resizeGL(){dpr=Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.75:2)*qual;const w=Math.max(2,Math.round(W*dpr)),h=Math.max(2,Math.round(HH*dpr));if(cv.width===w&&cv.height===h&&FB.w)return;cv.width=w;cv.height=h;
+function resizeGL(){dpr=Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.75:2);const cw=Math.max(2,Math.round(W*dpr)),ch=Math.max(2,Math.round(HH*dpr)),q=GX.dead?qual*GX.q:GX.rs(),w=Math.max(2,Math.round(cw*q)),h=Math.max(2,Math.round(ch*q));if(cv.width===cw&&cv.height===ch&&FB.w===w&&FB.h===h)return;if(cv.width!==cw)cv.width=cw;if(cv.height!==ch)cv.height=ch;
  for(const k of['ms','rs'])if(FB[k])gl.deleteFramebuffer(FB[k]);for(const k of['c','d'])if(FB[k])gl.deleteRenderbuffer(FB[k]);if(FB.t)gl.deleteTexture(FB.t);(FB.b||[]).forEach(b=>{gl.deleteFramebuffer(b.f);gl.deleteTexture(b.t)});
  const fmt=HDR?gl.RGBA16F:gl.RGBA8,ty=HDR?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,tex=(w,h)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,gl.RGBA,ty,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h}};
  const sm=Math.min(window.KERN_TEST?0:4,gl.getInternalformatParameter(gl.RENDERBUFFER,fmt,gl.SAMPLES)[0]||0);FB={w,h,b:[]};FB.ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,FB.ms);FB.c=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,FB.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,sm,fmt,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,FB.c);FB.d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,FB.d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,sm,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,FB.d);
- GX.sz(tex,w,h);const r=tex(w,h);FB.rs=r.f;FB.t=r.t;if(FB_d)gl.deleteFramebuffer(FB_d.f),gl.deleteTexture(FB_d.t);FB_d=null;FB_tex=()=>FB_d||(FB_d=tex(Math.max(2,w>>1),Math.max(2,h>>1)));for(let i=0;i<4;i++)FB.b.push(tex(Math.max(2,w>>(i+2)),Math.max(2,h>>(i+2))));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+ GX.sz(w,h);const r=tex(w,h);FB.rs=r.f;FB.t=r.t;if(FB_d)gl.deleteFramebuffer(FB_d.f),gl.deleteTexture(FB_d.t);FB_d=null;FB_tex=()=>FB_d||(FB_d=tex(Math.max(2,w>>1),Math.max(2,h>>1)));for(let i=0;i<4;i++)FB.b.push(tex(Math.max(2,w>>(i+2)),Math.max(2,h>>(i+2))));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 let shDir=SUN,shTex,shFB,SM,vEmpty,pBuf,pVA,pDat=new Float32Array(1400*8);
 function initGL(){TN=noiseTex();shTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH,SH,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
  shFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -3035,7 +3054,7 @@ function render(dt){if(view.ice)return renderIce(dt);if(view.moo)return renderMo
  const u=skyS,fog=[...mix3([.010,.011,.017],Q.fog,sstep(0,.35,u)),SITE===3?lerp(.026,.0030+.0085*DAY.fall,sstep(0,.4,u)):lerp(.030,.0023,sstep(0,.4,u))];const uw=SITE===3&&(mode==='trailer'?view.uw:P.uw);if(uw){const k=.25+.75*Math.max(u*DAY.lum,.25);fog.splice(0,4,.006*k,.050*k,.062*k,.135)}
  const U={uVP:VP,uCam:cam,uSun:DAY.dir,uSunC:Q.sun,uSkyC:Q.sky,uGndC:Q.gnd,uSt:SITE,uSn:DAY.snow,uI:ICT||TN,uWl:uw?ESC?ESC.w:WLV():-999,uHP:add(cam,add(mul(up,.16),mul(ri,.05))),uHD:norm(add(fw,mul(up,-.05))),uHC:tv?[1,.88,.68]:BEAMS[S.cz.lmp].c,uHK:[tv?hr*1.25:hr*1.3+.9,headS*view.head*hk*(tv?8.5+hr*.22:4.3-hr*.015),tv?Math.cos(.30):Math.cos(.27+.42/hr),tv?Math.cos(.74):Math.cos(.70+.9/hr)],uPL:pa,uPC:pc,uPN:n,uSh:shTex,uSM:SM,uFog:fog,uTime:T0,uN:TN,uSg:SIGN,uGlow:.9+.5*(1-lt)+.5*(1-DAY.lum),uSk:0,uSl:0,uHF:tv?[.055,99]:[.3/(hr+3.5),.33],...scanU(),uHd:0,...gloveU()};const ty=Math.tan(view.fov/2),SU={uCW:view.m,uTan:[ty*asp,ty],uSun:sunNow(),uTime:T0,uK:1,uN:TN,uHz:Q.hz,uMd:Q.md,uZn:Q.zn,uGl:Q.gl,uCa:Q.ca,uCb:Q.cb,uDk:Q.dk,uMn:Q.mn,uNt:DAY.nt,uCv:Q.cv,uAu:SITE===3?DAY.au||0:0,uMp:view.moon||0,uEq:0,uHq:GX.dead?0:GX.v.hdr};if(out||GX.cut||GX.es!==SITE)gxEnv(Q,SU);Object.assign(U,gxU(1));if(GX.cut||!GX.pm){GX.pm=VP;GX.pc=cam;if(U.uPM)U.uPM=VP,U.uPQ=cam}
  gl.bindFramebuffer(gl.FRAMEBUFFER,FB.ms);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.useProgram(PT.p);setU(PT,U);for(const c of chunks)if(c&&vis(pl,c.c,3.6)){if(!out&&len(sub(c.c,cam))>42)continue;gl.bindVertexArray(c.va);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_SHORT,0)}if(out){gl.bindVertexArray(ME.ring.va);gl.drawElements(gl.TRIANGLES,ME.ring.n,gl.UNSIGNED_SHORT,0)}
+ gl.useProgram(PT.p);setU(PT,U);{const L=[];for(const c of chunks)if(c&&vis(pl,c.c,3.6)){const d=len(sub(c.c,cam));if(out||d<=42)L.push([d,c])}L.sort((a,b)=>a[0]-b[0]);for(const[,c]of L){gl.bindVertexArray(c.va);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_SHORT,0)}}if(out){gl.bindVertexArray(ME.ring.va);gl.drawElements(gl.TRIANGLES,ME.ring.n,gl.UNSIGNED_SHORT,0)}
  // предметы
  for(const m of ME.items)m.n=0;for(const i of seen){const p=[IT.x[i],IT.y[i],IT.z[i]],d=len(sub(p,cam));if(d>30||!vis(pl,p,.4))continue;{const e=SITE===2&&IT.t[i]===9?.62+.62*kePls():1;push(ME.items[IT.t[i]],mmm(mT(...p),SPIN(i),mS(IT.r[i])),e,e,e,IT.sk[i]>=0?IT.sk[i]:IT.sk[i]=skyV(p[0],p[1]+IT.r[i],p[2]))}}
  for(const f of fly){const t=f.t*f.t,q=mix3(f.p,add(cam,add(mul(up,-.55),mul(fw,.35))),t);push(ME.items[IT.t[f.i]],mmm(mT(...q),mRy(f.t*7),mS(IT.r[f.i]*(1-t*.75))),1.3,1.3,1.3,Math.max(.25,skyS))}
@@ -3076,12 +3095,12 @@ function render(dt){if(view.ice)return renderIce(dt);if(view.moo)return renderMo
  post()}
 // объектив: резкость, киношная обработка. В обычной игре всё выключено
 const LENS={ex:1,foc:0,ap:0,cine:0,zb:0,ray:0,ga:[1,1,1],gb:[1,1,1],sun:null};
-function blit(P_,t,f,w,h,o){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,w,h);gl.useProgram(P_.p);setU(P_,{uT:t,...o});gl.drawArrays(gl.TRIANGLES,0,3)}
-function post(){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.rs);gl.blitFramebuffer(0,0,FB.w,FB.h,0,0,FB.w,FB.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(vEmpty);const b=FB.b,gx=gxPost();
- blit(PBr,FB.t,b[0].f,b[0].w,b[0].h,{uPx:[1/FB.w,1/FB.h]});for(let i=1;i<4;i++)blit(PDn,b[i-1].t,b[i].f,b[i].w,b[i].h,{uPx:[1/b[i-1].w,1/b[i-1].h]});gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=3;i>0;i--)blit(PUp,b[i].t,b[i-1].f,b[i-1].w,b[i-1].h,{uPx:[1/b[i].w,1/b[i].h]});gl.disable(gl.BLEND);
+let BLN=0;function blit(P_,t,f,w,h,o){gl.bindFramebuffer(gl.FRAMEBUFFER,f);if(f&&!BLN)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]);gl.viewport(0,0,w,h);gl.useProgram(P_.p);setU(P_,{uT:t,...o});gl.drawArrays(gl.TRIANGLES,0,3)}
+function post(){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.rs);gl.blitFramebuffer(0,0,FB.w,FB.h,0,0,FB.w,FB.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(vEmpty);const b=FB.b,gx=gxPost();
+ blit(PBr,FB.t,b[0].f,b[0].w,b[0].h,{uPx:[1/FB.w,1/FB.h]});for(let i=1;i<4;i++)blit(PDn,b[i-1].t,b[i].f,b[i].w,b[i].h,{uPx:[1/b[i-1].w,1/b[i-1].h]});gl.enable(gl.BLEND);BLN=1;gl.blendFunc(gl.ONE,gl.ONE);for(let i=3;i>0;i--)blit(PUp,b[i].t,b[i-1].f,b[i-1].w,b[i-1].h,{uPx:[1/b[i].w,1/b[i].h]});BLN=0;gl.disable(gl.BLEND);
  const L=LENS,dof=L.ap>0;if(dof){const d=FB_tex();blit(PDf,FB.t,d.f,d.w,d.h,{uPx:[.024*FB.h/FB.w,.024],uFo:[L.foc,L.ap,1]})}
  const ry=L.cine&&L.ray&&L.sun?L.ray*clamp(1.6-Math.max(Math.abs(L.sun[0]-.5),Math.abs(L.sun[1]-.5))*2):0;
- blit(PCo,FB.t,null,FB.w,FB.h,{uD:dof?FB_d.t:b[0].t,uDo:dof?1:0,uSat:mode==='shop'?1.12:1.12-.42*DAY.nt*clamp(skyS*1.6),uCi:L.cine,uEx:L.ex*(1-.14*gx.uGx[3]*clamp(skyS*1.4)*DAY.lum),uZb:L.zb,uGa:L.ga,uGb:L.gb,uRy:[...(L.sun||[0,0]),ry,0],uB:b[0].t,uL:b[2].t,uTime:T0,uVig:view.vig,uDim:view.dim,uDmg:0,uFr:SITE===3&&mode!=='trailer'&&mode!=='shop'?clamp((P.cl||0)*1.15-.12):0,uUw:SITE===3&&(mode==='trailer'?view.uw:P.uw)?1:0,uNz:TN,uFl:mul([1,.42,.2],P.fl*.6),...gx});gl.enable(gl.DEPTH_TEST)}
+ blit(PCo,FB.t,null,cv.width,cv.height,{uD:dof?FB_d.t:b[0].t,uDo:dof?1:0,uSat:mode==='shop'?1.12:1.12-.42*DAY.nt*clamp(skyS*1.6),uCi:L.cine,uEx:L.ex*(1-.14*gx.uGx[3]*clamp(skyS*1.4)*DAY.lum),uZb:L.zb,uGa:L.ga,uGb:L.gb,uRy:[...(L.sun||[0,0]),ry,0],uB:b[0].t,uL:b[2].t,uTime:T0,uVig:view.vig,uDim:view.dim,uDmg:0,uFr:SITE===3&&mode!=='trailer'&&mode!=='shop'?clamp((P.cl||0)*1.15-.12):0,uUw:SITE===3&&(mode==='trailer'?view.uw:P.uw)?1:0,uNz:TN,uFl:mul([1,.42,.2],P.fl*.6),...gx});gl.enable(gl.DEPTH_TEST)}
 // инструмент целиком: корпус, подвижная часть и детали от улучшений
 const MOVA={a:0,p:0,w:0};
 function toolDraw(m,v,lv,x,one,A){one(m,x);const mv=ME.tmov[v],md=ME.tmod[v];if(mv){const z=MOVZ[v];one(mv,v===3?mm(x,mT(0,A.p,0)):mmm(x,mT(0,0,z),mRy(A.a),mT(0,0,-z)))}if(md){if(lv>=2)one(md[0],x);if(lv>=4)one(md[1],x)}}
@@ -3458,7 +3477,7 @@ function photoClose(){PH.on=false;PH.tod=null;$('ph').hidden=$('phv').hidden=tru
 // камера летает рядом с героем и не проходит сквозь породу
 function stepPhoto(dt){const s=Math.sin(PH.yaw),c=Math.cos(PH.yaw),cp=Math.cos(PH.pitch),v=add([(c*IN.mx-s*IN.my*cp),Math.sin(PH.pitch)*IN.my,(-s*IN.mx-c*IN.my*cp)],[0,0,0]),n=add(PH.p,mul(v,dt*3.2));if(len(sub(n,PH.c))<9&&D(...n)<-.18&&n[1]>-60)PH.p=n;
  const f=lerp(1.45,.42,PH.z);view.m=mmm(mT(...PH.p),mRy(PH.yaw),mRx(PH.pitch));view.fov=f;view.tool=PH.hand?heldId():-1;view.toolM=toolPose(heldId(),0,false);view.dim=1}
-function photoShot(){AU.noise(4200,1.2,.3,.05);AU.noise(2600,1.4,.22,.07,'bandpass',.07);vib('medium');const q0=qual;qual=1;resizeGL();T0-=.001;render(.001);const w=cv.width,h=cv.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(cv,0,0);qual=q0;resizeGL();
+function photoShot(){AU.noise(4200,1.2,.3,.05);AU.noise(2600,1.4,.22,.07,'bandpass',.07);vib('medium');GX.full=1;resizeGL();T0-=.001;render(.001);const w=cv.width,h=cv.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(cv,0,0);GX.full=0;resizeGL();
  const k=h/400,d=Math.max(0,H(P.p[0],P.p[2])-P.p[1]);const g=x.createLinearGradient(0,h*.78,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,h*.78,w,h*.22);x.fillStyle='#fff';x.textBaseline='alphabetic';x.font=`900 ${26*k}px Unbounded,"Arial Black",sans-serif`;x.fillText('КЕРН',18*k,h-34*k);x.font=`600 ${13*k}px "Golos Text",sans-serif`;x.fillText(SITES[SITE].n+(d>1?', глубина '+Math.round(d)+' м':''),19*k,h-15*k);x.textAlign='right';x.font=`700 ${15*k}px Unbounded,"Arial Black",sans-serif`;x.fillText('by PVRVDISE',w-18*k,h-16*k);
  c.toBlob(b=>{if(!b)return say('Снимок не вышел, попробуй ещё раз');PH.b=b;PH.f=new File([b],'kern.jpg',{type:'image/jpeg'});if(PH.u)URL.revokeObjectURL(PH.u);PH.u=URL.createObjectURL(b);$('phi').src=PH.u;const sh=!!navigator.canShare?.({files:[PH.f]}),tg=!!window.TelegramWebviewProxy;$('phs').hidden=!sh;$('phd').hidden=tg;$('pht').textContent=sh?'':tg?'Телеграм не даёт играм сохранять файлы. Сделай скриншот, кнопки сейчас исчезнут.':'';$('phv').hidden=false;$('phv').classList.remove('cl');clearTimeout(PH.t);if(tg&&!sh)PH.t=setTimeout(()=>$('phv').classList.add('cl'),2600)},'image/jpeg',.93)}
 $('pz').oninput=e=>PH.z=+e.target.value;$('pt').oninput=e=>{PH.tod=+e.target.value};
@@ -3483,8 +3502,8 @@ const CHI=['data:image/webp;base64,UklGRmBMAABXRUJQVlA4IFRMAABwDgGdASrgAdgAPqlEm
 function openGfx(){if(mode==='pause')$('hud').hidden=true;if(mode==='menu'){$('menu').hidden=true;GX.back=1}const L=GXL.map(q=>q[0]),on=()=>L.some(k=>(CFG.gx?.[k]??1));
  pan('Графика',GX.dead?`<div class="scr"><p>Видеокарта этого телефона не приняла новые эффекты, поэтому игра идёт с прежней картинкой. На сохранения это не влияет.</p></div>`:`<div class="scr"><div class="gxg">${GXL.map(([k,n])=>`<label><input type="checkbox" data-g="${k}"><span>${n}</span></label>`).join('')}</div><label class="gxa"><input type="checkbox" id="gxa"><span>Беречь скорость<small id="gxf"></small></span></label></div><div class="btns c2"><button class="act w" id="gxo"></button><button class="act w" id="gxc">Держи: как было</button></div>`,1);$('sheet').firstElementChild.classList.add('gxp');if(GX.dead)return;
  const B=[...$('sheet').querySelectorAll('[data-g]')],pt=()=>{for(const b of B){const k=b.dataset.g;b.checked=!!(CFG.gx?.[k]??1);b.parentElement.classList.toggle('zz',b.checked&&GX.off(k))}$('gxo').textContent=on()?'Выключить всё':'Включить всё'};
- const fps=()=>{const e=$('gxf');if(!e){clearInterval(t);GX.cmp=0;return}e.textContent=`${Math.round(1000/Math.max(4,GX.ms||16))} кадров в секунду`+(CFG.gxa===0?'':GX.lod>1?'. Бледное игра пригасила сама':'');for(const b of B)b.parentElement.classList.toggle('zz',b.checked&&GX.off(b.dataset.g))},t=setInterval(fps,400);
- for(const b of B)b.onchange=()=>{CFG.gx={...CFG.gx,[b.dataset.g]:b.checked?1:0};cfg();AU.ui();pt()};$('gxa').checked=CFG.gxa!==0;$('gxa').onchange=e=>{CFG.gxa=e.target.checked?1:0;if(!CFG.gxa)GX.lod=0;CFG.gl=GX.lod;GX.n=0;cfg();AU.ui();fps()};
+ const fps=()=>{const e=$('gxf');if(!e){clearInterval(t);GX.cmp=0;return}e.textContent=`${Math.round(1000/Math.max(4,GX.ms||16))} кадров в секунду, чёткость ${Math.round(GX.rs()*100)}%`+(B.some(b=>b.checked&&GX.off(b.dataset.g))?'. Бледное придержала игра':'');for(const b of B)b.parentElement.classList.toggle('zz',b.checked&&GX.off(b.dataset.g))},t=setInterval(fps,400);
+ for(const b of B)b.onchange=()=>{CFG.gx={...CFG.gx,[b.dataset.g]:b.checked?1:0};cfg();AU.ui();pt()};$('gxa').checked=CFG.gxa!==0;$('gxa').onchange=e=>{CFG.gxa=e.target.checked?1:0;GX.hold=12;GX.set(CFG.gxa?GX.k:0);cfg();AU.ui();fps()};
  $('gxo').onclick=()=>{const v=on()?0:1;CFG.gx=Object.fromEntries(L.map(k=>[k,v]));cfg();pt()};const c=$('gxc'),up=()=>{GX.cmp=0;c.classList.remove('on')};c.onpointerdown=e=>{e.preventDefault();GX.cmp=1;c.classList.add('on');c.setPointerCapture?.(e.pointerId)};c.onpointerup=c.onpointercancel=c.onlostpointercapture=up;pt();fps()}
 // ───────── дорожки роликов: голос, эффекты и музыка уже сведены в один файл на ролик ─────────
 // Картинка держится за звук, а не наоборот: голос не заикается, даже если телефон не тянет кадры.
@@ -3554,12 +3573,12 @@ const SHOTS=()=>snd('f1',[
  {d:3.6,cap:`<b class="ttl">КЕРН</b><em>by ${wordSVG()}</em>`,cs:'t',dark:1,fi:0,fov:50,on(){AU.brand()},fr(q,t){view.m=lookAt([0,6,30],[0,2,-10])}}],[.25,.8,.45,.45,.5,.7,.8,,,,,,,,,,2.1]);
 const FINAL=()=>snd('f2',[{cap:'Сердце горы вернулось домой.',d:6.5,fov:46,tod:TOD0,noJ:1,ap:.5,foc:6.5,ray:.15,fr(q,t){const a=.4+t*.16;view.heart=[0,H(0,-14)+2.6+Math.sin(t)*.1,-15];view.heartS=1.5;view.m=lookAt([Math.sin(a)*6.5,H(0,-9)+1.7+t*.15,-15+Math.cos(a)*6.5],[0,2.7,-15])}},{cap:'Дед, я дошёл.',d:6.2,fov:50,tod:.70,noJ:1,fr(q,t){view.heart=[0,H(0,-14)+2.6+Math.sin(t)*.1,-15];view.m=lookAt(mix3([5,3.4,-9],[16,13,14],sstep(0,1,t/6.5)),[0,2.7,-16])}},{cap:'А вечером у ворот остановилась чужая машина.',d:5.6,fov:40,tod:.752,foc:8,ap:.45,on(){view.heart=null;AU.boom(.5)},fr:move([14.8,1.0,-19.8],[13.0,1.3,-21.8],[7.7,1.3,-28.6],[7.6,1.3,-28.8])}],[.75,.65,.85]);
 function playCine(list,done,music,wx){mode='trailer';stopIn();$('menu').hidden=$('hud').hidden=true;$('sheet').hidden=true;$('cine').hidden=false;$('toast').style.opacity=0;$('bigw').innerHTML='';
- const bk={F:F.slice(),log:digLog.slice(),s:IT.s.slice(),y:IT.y.slice(),nx:IT.nx.slice(),h:binH.slice(),seen:[...seen],mv:{...moved},tr:new Set(),lamps:S.lamps,q:qual};CN={list,i:-1,t:0,T:0,done,bk,dim:0,wx:!!wx};$('skip').hidden=false;AU.trOn();if(music)wellDig();if(CN.hold=TRK.hold(list)){view.dim=0;$('cap').innerHTML=''}else next()}
+ const bk={F:F.slice(),log:digLog.slice(),s:IT.s.slice(),y:IT.y.slice(),nx:IT.nx.slice(),h:binH.slice(),seen:[...seen],mv:{...moved},tr:new Set(),lamps:S.lamps};CN={list,i:-1,t:0,T:0,done,bk,dim:0,wx:!!wx};$('skip').hidden=false;AU.trOn();if(music)wellDig();if(CN.hold=TRK.hold(list)){view.dim=0;$('cap').innerHTML=''}else next()}
 function next(){CN.list[CN.i]?.off?.();CN.i++;CN.t=0;sw=null;TG=null;chips.length=0;parts.length=0;blasts.length=0;view.heart=view.prop=view.ice=view.map=view.moo=null;const q=CN.list[CN.i];if(!q)return endCine();if(q.dark)view.dim=0;TRK.shot(q);q.on?.(q);if(q.pre)q.fr(q,0,0);if(q.hit)AU.hit(1);view.cut=true;view.fov=q.fov*Math.PI/180;view.lr=q.lr||0;view.head=q.head??(q.tod!=null&&!q.lr?0:1);view.tool=q.tool??-1;if(q.tool!=null){view.toolM=toolPose(q.tool,0,false);if(q.tm)view.toolM=mm(q.tm(I4(),0),view.toolM)}const c=$('cap');c.className=q.cs||'';c.innerHTML=q.cap||q.cs==='n'?`<span style="animation-delay:${q.capAt||0}s">${q.cap||''}</span>`:''}
 function stepCine(dt){if(CN.hold){if(TRK.buf[CN.list[0].sn]||performance.now()>CN.hold){CN.hold=0;next()}else{view.dim=0;return}}dt=TRK.sync(dt);const q=CN.list[CN.i];CN.t+=dt;if(MNQ&&(CN.mq=(CN.mq??.5)-dt)<0){CN.mq=.20;needMoon()}q.fr(q,CN.t,dt);for(const c of dirty)CN.bk.tr.add(c);if(q.tool!=null){view.toolM=toolPose(q.tool,dt,false);if(q.tm)view.toolM=mm(q.tm(I4(),CN.t),view.toolM)}
  // камера в руках: медленный дрейф плюс отдача от ударов
  {const h=(q.hh??.3)*.010,s=Math.min(1,P.shake)*.012,a=T0*.9,w=T0*47,x=vn(a,1,3)-.5+.35*(vn(a*3.1,4,1)-.5),y=vn(2,a,7)-.5+.35*(vn(6,a*3.3,2)-.5),z=vn(5,3,a*.7)-.5;view.m=mmm(view.m,mRy(x*h*2+Math.sin(w)*s),mRx(y*h*2+Math.sin(w*1.31+1)*s),mRz(z*h*1.6))}const fi=q.fi??.4,fo=q.fo??.3,k=q.dark?0:Math.min(1,fi?CN.t/fi:1,fo?(q.d-CN.t)/fo:1);view.dim=clamp(k);{const c=$('cap').firstElementChild;if(c&&q.cs!=='w')c.style.opacity=clamp((q.d-CN.t)*3)}const L=LENS;L.cine=1;L.foc=q.foc||6;L.ap=q.ap||0;L.zb=q.zb||0;L.ray=q.ray||0;L.ex=q.ex||1;L.ga=q.ga||[.94,1,1.10];L.gb=q.gb||[1.05,1,.93];if(CN.t>=q.d){next();if(CN)stepCine(0)}}
-function endCine(sk){if(!CN)return;const b=CN.bk,d=CN.done;F.set(b.F);IT.s.set(b.s);IT.y.set(b.y);IT.nx.set(b.nx);binH.set(b.h);digLog=b.log;seen.clear();b.seen.forEach(i=>seen.add(i));falling.length=0;scanT=0;bombs.length=blasts.length=0;P.jet=false;P.fl=0;S.lamps=b.lamps;view.prop=null;$('cap').className='';if(qual!==b.q){qual=b.q;ftA=18;resizeGL()}for(const k in moved)delete moved[k];Object.assign(moved,b.mv);for(const c of b.tr)dirty.add(c);plantGrass();CN=null;freeHint();freeMoon();sw=null;TG=null;chips.length=parts.length=0;P.shake=0;view.tool=-1;view.heart=null;view.noH=0;Object.assign(LENS,{ap:0,cine:0,zb:0,ray:0,ex:1});view.lr=0;view.head=1;view.dim=0;$('cine').hidden=true;TRK.end(sk);AU.stopTr();d(sk===true)}
+function endCine(sk){if(!CN)return;const b=CN.bk,d=CN.done;F.set(b.F);IT.s.set(b.s);IT.y.set(b.y);IT.nx.set(b.nx);binH.set(b.h);digLog=b.log;seen.clear();b.seen.forEach(i=>seen.add(i));falling.length=0;scanT=0;bombs.length=blasts.length=0;P.jet=false;P.fl=0;S.lamps=b.lamps;view.prop=null;$('cap').className='';for(const k in moved)delete moved[k];Object.assign(moved,b.mv);for(const c of b.tr)dirty.add(c);plantGrass();CN=null;freeHint();freeMoon();sw=null;TG=null;chips.length=parts.length=0;P.shake=0;view.tool=-1;view.heart=null;view.noH=0;Object.assign(LENS,{ap:0,cine:0,zb:0,ray:0,ex:1});view.lr=0;view.head=1;view.dim=0;$('cine').hidden=true;TRK.end(sk);AU.stopTr();d(sk===true)}
 $('skip').onclick=()=>endCine(true);
 const skipCine=()=>{if(CN&&!CN.lock)endCine(true)};
 // ролик всегда снимается на нетронутом участке деда, а мир игрока на это время откладывается
@@ -4412,7 +4431,7 @@ const LAND4=()=>snd('f10',[
  {pre:1,cap:'Всё легче в шесть раз. И ты, и рюкзак.',d:6,fov:42,fi:.25,hh:.3,on(q){q.i=0},fr(q,t){const a0=2.86,t0=.75,T=3.85,u=clamp((t-t0)/T),A=[9.6,-7.2],Z=[1.4,-10.6],x=lerp(A[0],Z[0],u),z=lerp(A[1],Z[1],u),v=t-t0,hy=u>0&&u<1?Math.max(0,.5*lnG*T*v-.5*lnG*v*v):0,gy=mnY(x,z)-.03,yaw=Math.atan2(Z[0]-A[0],Z[1]-A[1]),pt=u<=0?.16*sstep(.2,.7,t):u>=1?.14*Math.exp(-(t-t0-T)*3):lerp(.20,-.12,sstep(0,.8,u))+.24*sstep(.8,1,u),sq=u<=0?-.10*sstep(.30,.7,t):u>=1?-.16*Math.exp(-(t-t0-T)*3.4):-.10*(1-sstep(0,.08,u)),M=mmm(mT(x,gy+hy+sq,z),mRy(yaw),mRx(pt)),r=mnRv(a0),dx=x-r.p[0],dz=z-r.p[1],hd=Math.atan2(dx,dz)-r.y,w=Math.atan2(Math.sin(hd),Math.cos(hd)),up=Math.atan2(hy+.4,Math.hypot(dx,dz)+.35),k=t/q.d,e=[lerp(5.6,3.2,k),0,lerp(-17.6,-16.6,k)];e[1]=mnY(e[0],e[2])+.80;q.ex=.66;const J=hy/3;view.m=lookAt(e,[lerp(7.4,3.8,sstep(.05,.85,k)),lerp(1.45,2.75,J),-8.8]);q.foc=9;if(!q.i&&u>0){q.i=1;P.shake=.3}if(q.i===1&&u>=1){q.i=2;P.shake=.7}const pj=u<=0?.45*sstep(.30,.62,t):u>=1?.80*Math.exp(-(t-t0-T)*3.4):Math.min(1,.45+(t-t0)*3.2)*(1-.55*sstep(.80,1,u)),L_=u>=1,c=L_?Z:A,s0=L_?t0+T:t0;view.moo={k:'land',t:t+14,sh:[lerp(8,3,u),2,-9,8],rv:{...r,hy:clamp(w,-1.9,1.9),hx:-clamp(up,-.2,1.05),f:1},ob:[[gy,pj>.85?'j3':pj>.5?'j2':pj>.16?'j1':'su',[M]]],gl:[M],ds:[t,s0-.04,s0+.10],dc:[c[0],0,c[1]],dx:3.2,dk:.16,dn:3000,er:.0215,ed:norm([-.20,.52,.72])}}},
  {pre:1,cap:'А внизу ни звука. Только ноги слышат.',d:7.6,fov:40,fi:.4,fo:1.0,hh:.35,on(q){q.i=0},fr(q,t){const B=[[.35,.9],[3.35,1.35],[5.55,1.6]],k=t/q.d,s=k*k*(3-2*k);while(q.i<3&&t>=B[q.i][0]){mnTh(.9+.25*q.i);P.shake=.9+.6*q.i;q.i++}q.ex=.86;const e=[lerp(13,5.5,s),lerp(9,17.5,s),lerp(-62,-70,s)];view.m=lookAt(e,[lerp(0,.4,s),lerp(-4.5,-8,s),lerp(-83,-82.4,s)]);const c=t<B[1][0]?0:t<B[2][0]?1:2,w=Math.max(0,t-B[c][0])*34;view.moo={k:'land',t:t+30,base:0,su:1,sh:[0,-4,-82,13],hp:.05+mnPul(t,B)*.62,bk:.42,wv:w,wa:B[c][1]*Math.exp(-w*.010),b4:[t-B[0][0],t-B[1][0],t-B[2][0],0],cn:[0,0,-82],dx:22,er:.0215,ed:norm([.42,.55,.72])}}}],[.6,2.95,.5,.5,.7,1.0]);
 // ───────── главный цикл ─────────
-let last=0,ftA=16,ftN=0;
+let last=0;
 function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.error(e);if(CN)endCine(true)}}// сбой в ролике ведёт дальше, а не в чёрный экран
  else if(mode==='play')stepGame(WH?.open?dt*.3:dt);if(mode==='photo')stepPhoto(dt);else
  if(mode==='menu'||mode==='boot'){const a=T0*.03,asp=W/HH;view.m=lookAt([9.5+Math.sin(a)*2,2.5+Math.sin(a*1.7)*.4,-9.5],[asp>1.2?-3.5:0,3.1,-25]);view.fov=(asp>1.2?52:70)*Math.PI/180;view.tool=-1;view.dim=1}
@@ -4420,7 +4439,7 @@ function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.e
  stepFx(dt);const pl=mode==='play'||mode==='photo';const pv=T0<SN.t?SN.k:'';AU.set(AU.wind||{},pv==='amb'?WNL[0]+WNL[1]:pl||mode==='menu'?WNL[0]+WNL[1]*skyS:TRK.live?0:WNL[2],pv?.12:.6);AU.set(AU.drone||{},pv==='cave'?.055:(1-skyS)*(pl||mode==='trailer'&&!TRK.live?.055:0),pv?.12:.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
 AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.currentTime,t)};
 function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
- if(raw<500){GX.ms=(GX.ms||raw)*.94+raw*.06;ftA+=(raw-ftA)*.05;if(++ftN>(ftA>34?18:45)){ftN=0;if(ftA>23&&GX.slow(ftA))ftA=18;else if(ftA>23&&qual>.42){qual=Math.max(.42,qual*(ftA>34?.74:.87));ftA=18;resizeGL()}}}}
+ if(raw<500){GX.ms=(GX.ms||raw)*.94+raw*.06;GX.tick(raw)}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud(true)}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else{AU.c?.resume?.();SY.check()}});addEventListener('pagehide',bye);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();bye();$('bt').textContent='Видеопамять кончилась. Открой игру заново, прогресс сохранён';$('boot').hidden=false;$('boot').classList.remove('rdy','bye');$('pb').hidden=true;$('start').hidden=true});

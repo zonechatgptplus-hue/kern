@@ -1,5 +1,5 @@
 // ───────── главный цикл ─────────
-let last=0,ftA=16,ftN=0;
+let last=0;
 function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.error(e);if(CN)endCine(true)}}// сбой в ролике ведёт дальше, а не в чёрный экран
  else if(mode==='play')stepGame(WH?.open?dt*.3:dt);if(mode==='photo')stepPhoto(dt);else
  if(mode==='menu'||mode==='boot'){const a=T0*.03,asp=W/HH;view.m=lookAt([9.5+Math.sin(a)*2,2.5+Math.sin(a*1.7)*.4,-9.5],[asp>1.2?-3.5:0,3.1,-25]);view.fov=(asp>1.2?52:70)*Math.PI/180;view.tool=-1;view.dim=1}
@@ -7,7 +7,7 @@ function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.e
  stepFx(dt);const pl=mode==='play'||mode==='photo';const pv=T0<SN.t?SN.k:'';AU.set(AU.wind||{},pv==='amb'?WNL[0]+WNL[1]:pl||mode==='menu'?WNL[0]+WNL[1]*skyS:TRK.live?0:WNL[2],pv?.12:.6);AU.set(AU.drone||{},pv==='cave'?.055:(1-skyS)*(pl||mode==='trailer'&&!TRK.live?.055:0),pv?.12:.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
 AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.currentTime,t)};
 function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
- if(raw<500){GX.ms=(GX.ms||raw)*.94+raw*.06;ftA+=(raw-ftA)*.05;if(++ftN>(ftA>34?18:45)){ftN=0;if(ftA>23&&GX.slow(ftA))ftA=18;else if(ftA>23&&qual>.42){qual=Math.max(.42,qual*(ftA>34?.74:.87));ftA=18;resizeGL()}}}}
+ if(raw<500){GX.ms=(GX.ms||raw)*.94+raw*.06;GX.tick(raw)}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud(true)}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else{AU.c?.resume?.();SY.check()}});addEventListener('pagehide',bye);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();bye();$('bt').textContent='Видеопамять кончилась. Открой игру заново, прогресс сохранён';$('boot').hidden=false;$('boot').classList.remove('rdy','bye');$('pb').hidden=true;$('start').hidden=true});
