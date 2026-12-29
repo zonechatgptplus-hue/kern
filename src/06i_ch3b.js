@@ -44,7 +44,11 @@ function waterDraw(U){const y=ESC?ESC.w:WLV();if(WD||WVL!==y){WD=0;WVL=y;waterMe
 void main(){vec3 V=uCam-vP;float d=length(V);V/=d;vec2 p=vP.xz;float t=uTime;vec3 a=texture(uN,p*.11+vec2(t*.012,t*.007)).rgb,b=texture(uN,p*.29-vec2(t*.021,t*.013)).rgb,e=texture(uN,p*.83+vec2(t*.05,-t*.04)).rgb;vec3 N=normalize(vec3((a.r-.5)*.30+(b.r-.5)*.22+(e.r-.5)*.10,1.,(a.b-.5)*.10+(texture(uN,p.yx*.29+t*.016).r-.5)*.30));if(V.y<0.)N.y=-N.y;N=normalize(N);
  float nv=max(dot(N,V),0.),f=.04+.96*pow(1.-nv,5.);vec3 deep=vec3(.006,.085,.105),R=reflect(-V,N);vec3 L=uHP-vP;float l=length(L);L/=l;vec3 H=normalize(L+V);float hd=uHK.y/(1.+l*l*.05);vec3 c=deep*(.25+hd*.40)+uHC*hd*pow(max(dot(N,H),0.),180.)*1.6;
  for(int i=0;i<8;i++){if(i>=uPN)break;vec3 q=uPL[i].xyz-vP;float d2=dot(q,q),r=uPL[i].w;if(d2>r*r*2.)continue;float w=1./(1.+d2*.25);q/=sqrt(d2);c+=uPC[i]*w*(deep*2.2+vec3(.9)*pow(max(dot(N,normalize(q+V)),0.),90.));}
- float cr=smoothstep(.10,.0,texture(uN,p*.36+a.r*.12+t*.010).g)*.5+smoothstep(.08,.0,texture(uN,p*.61-b.r*.10-t*.014).g)*.3;c+=vec3(.10,.42,.46)*cr*(.05+hd*.22);c+=vec3(.02,.12,.16)*f;float al=uUw>.5?mix(.30,.88,f):mix(.62,.95,f);c=fog(c,vP);o=vec4(c*al,al);}`);
+ float cr=smoothstep(.10,.0,texture(uN,p*.36+a.r*.12+t*.010).g)*.5+smoothstep(.08,.0,texture(uN,p*.61-b.r*.10-t*.014).g)*.3;c+=vec3(.10,.42,.46)*cr*(.05+hd*.22);c+=vec3(.02,.12,.16)*f;
+#ifdef GX
+ if(uGB.y>0.&&uUw<.5){vec3 q=R;q.y=abs(q.y);vec4 s=ssr(vP+vec3(0.,.02,0.),q);c=mix(c,s.rgb,s.a*uGB.y*clamp(f*1.25+.05,0.,.94));}
+#endif
+ float al=uUw>.5?mix(.30,.88,f):mix(.62,.95,f);c=fog(c,vP);o=vec4(c*al,al);}`);
  gl.useProgram(PWt.p);setU(PWt,{...U,uUw:P.uw||view.uw?1:0});gl.bindVertexArray(WVA);gl.drawArrays(gl.TRIANGLES,0,WVN)}
 // ── руда видна сквозь лёд рядом с тобой ──
 const ICI=new Map();let icT=0;
