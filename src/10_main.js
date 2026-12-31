@@ -6,7 +6,7 @@ function update(dt){if(mode==='trailer'&&CN){try{stepCine(dt)}catch(e){console.e
  else if(mode!=='trailer'){const e=eye(),s=P.shake*.011,q=T0*46;P.rl=(P.rl||0)+(-IN.mx*.010-(P.rl||0))*Math.min(1,dt*8);view.m=mmm(mT(...e),mRy(P.yaw+Math.sin(q)*s),mRx(P.pitch+Math.sin(q*1.31+1)*s),mRz(P.rl));view.tool=heldId();view.toolM=toolPose(view.tool,mode==='play'?dt:0,P.g&&Math.hypot(IN.mx,IN.my)>.1);view.dim=1;hud()}
  stepFx(dt);const pl=mode==='play'||mode==='photo';const pv=T0<SN.t?SN.k:'';AU.set(AU.wind||{},pv==='amb'?WNL[0]+WNL[1]:pl||mode==='menu'?WNL[0]+WNL[1]*skyS:TRK.live?0:WNL[2],pv?.12:.6);AU.set(AU.drone||{},pv==='cave'?.055:(1-skyS)*(pl||mode==='trailer'&&!TRK.live?.055:0),pv?.12:.8);AU.set(AU.jet||{},P.jet&&pl?.35:0,.06)}
 AU.set=function(p,v,t=.15){if(this.c&&p.gain)p.gain.setTargetAtTime(v,this.c.currentTime,t)};
-function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);
+function frame(t){requestAnimationFrame(frame);if(document.hidden||gl.isContextLost()){last=t;return}const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(raw/1000,mode==='trailer'?.1:.05);if(mode==='ident'){const q=(performance.now()-ID.t0)/1000;if(q>=IEND)ID.done();else try{renderIdent(q,Math.min(raw/1000,.1))}catch(e){console.error(e);ID.done()}return}update(dt);mode==='shop'?renderShop(dt):render(dt);cntTick(raw);
  if(raw<500){GX.ms=(GX.ms||raw)*.94+raw*.06;GX.tick(raw)}}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 const bye=()=>{if(S&&playing()){SAVE.local();SAVE.cloud(true)}};document.addEventListener('visibilitychange',()=>{if(document.hidden){bye();if(mode==='play')openPause();AU.c?.suspend?.()}else{AU.c?.resume?.();SY.check()}});addEventListener('pagehide',bye);
@@ -24,7 +24,7 @@ async function start(hot){const bar=(p,t)=>{$('pb').lastElementChild.style.heigh
   if(!S.digs&&seenTr!=='1')TRK.pre('f1');
   const go=()=>{if(S.digs||seenTr==='1')return toMenu();trSeen('0');try{trailer(seenTr==null)}catch(e){console.error(e);CN?endCine(true):toMenu()}};
   SAVE.cloudInit().then(c=>{const ce=c?.s.era||0,le=S.era||0;if(c&&(ce>le||ce===le&&(c.s.t||0)>(S.t||0)+5)&&(mode==='menu'||mode==='boot')){for(const n in c.pk||{})try{localStorage.setItem(packKey(n),c.pk[n])}catch(e){}loadWorld(c);SAVE.local();if(mode==='menu')toMenu()}});
-  $('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();const b=$('bt');b.style.opacity=getComputedStyle(b).opacity;b.style.animation='none';b.offsetWidth;$('boot').classList.add('bye');b.style.opacity='';
+  visSet();$('start').hidden=false;$('start').focus({preventScroll:true});$('start').onclick=()=>{$('start').onclick=null;AU.init();fullscr();const b=$('bt');b.style.opacity=getComputedStyle(b).opacity;b.style.animation='none';b.offsetWidth;$('boot').classList.add('bye');b.style.opacity='';
    // чёрный фон держим, пока первый кадр заставки не нарисован: меню под ним мелькать не должно
    setTimeout(()=>{ident(go);requestAnimationFrame(()=>requestAnimationFrame(()=>{$('boot').hidden=true}))},300)}
  }catch(e){console.error(e);$('bt').hidden=false;$('bt').textContent='Не запустилось: '+String(e.message||e).slice(0,160)}}

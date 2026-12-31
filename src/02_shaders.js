@@ -44,10 +44,10 @@ vec3 bmp(vec3 P,vec3 N,float h,float k){vec3 dx=dFdx(P),dy=dFdy(P),a=cross(dy,N)
 `;
 const VO=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in vec3 aM;layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;layout(location=7)in vec4 i2;layout(location=8)in vec4 i3;`;
 const WIND=`vec3 wp(){vec3 p=aP.x*i0.xyz+aP.y*i1.xyz+aP.z*i2.xyz+i3.xyz;if(aM.x>3.5&&aM.x<4.5){float w=aM.y;p.x+=w*(sin(uTime*1.6+p.x*.35+p.z*.5)*.09+sin(uTime*4.1+p.x*2.+p.z)*.025);p.z+=w*cos(uTime*1.3+p.z*.4)*.05;float d=distance(p.xz,uCam.xz);if(aM.z>.5){float k=(1.-smoothstep(30.,42.,d))*smoothstep(.55,1.5,distance(i3.xyz,uCam));p=mix(i3.xyz-vec3(0,.2,0),p,k);}}return p;}`;
-let PT,PO,PS,PSo,PSky,PPart,PBr,PDn,PUp,PCo,PGl,PDf;
+let PT,PO,PS,PSo,PZo,PZt,PSky,PPart,PBr,PDn,PUp,PCo,PGl,PDf;
 function shaders(){try{shaders_()}catch(e){if(!GXH)throw e;console.error(e);GXH='';GX.dead=1;shaders_()}}
 function shaders_(){
-PO=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;out vec3 vP,vN,vC,vM,vL;out vec4 vT;flat out float vMt;${WIND}
+PO=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;out vec3 vP,vN,vC,vM,vL;out vec4 vT;flat out float vMt;invariant gl_Position;${WIND}
 void main(){vMt=aM.x;vec3 p=wp();vP=p;vL=aP;vN=aN.x*i0.xyz+aN.y*i1.xyz+aN.z*i2.xyz;vC=aC;vM=aM;vT=vec4(i0.w,i1.w,i2.w,i3.w);gl_Position=uVP*vec4(p,1.);}`,
 `in vec3 vP,vN,vC,vM,vL;in vec4 vT;flat in float vMt;out vec4 o;uniform sampler2D uSg;uniform float uGlow;uniform int uSk,uSl,uSt;uniform float uHd,uSn;uniform vec3 uGc[4],uSkn;${LIGHT}
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=vec3(0);float ro=.88,me=0.,ao=1.,sk=vT.w;int m=int(vMt+.5);
@@ -135,7 +135,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 al=vC*vT.rgb,em=ve
  // предмет в руках и на прилавке отражает небо, горизонт и лампы, поэтому металл читается металлом
  if(uHd>0.){vec3 V=normalize(uCam-vP),R=reflect(-V,N);float y=R.y,e=mix(.06,.80,smoothstep(-.20,.45,y))+.85*exp(-y*y*30.)+.45*smoothstep(.80,.98,sin(atan(R.z,R.x)*3.+.8))*smoothstep(-.3,.2,y);float fr=pow(1.-max(dot(N,V),0.),4.);c+=(al*me*(1.-ro*.8)*e*1.25+vec3(.03+.16*fr)*(1.-me)*(1.-ro)*(1.-ro)*e)*uHd*ao;}
  vec4 sc=scn(vP,N);c=fog(c*(1.-sc.a)+sc.rgb,vP);o=vec4(c.r>=0.&&c.r<60.?min(c,vec3(40.)):al*.2,1./(1.+.1*distance(uCam,vP)));}`);
-PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aA;layout(location=3)in vec3 aO;uniform mat4 uVP;out vec3 vP,vN,vA,vO;void main(){vP=aP;vN=aN;vA=aA;vO=aO;gl_Position=uVP*vec4(aP,1.);}`,
+PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aA;layout(location=3)in vec3 aO;uniform mat4 uVP;out vec3 vP,vN,vA,vO;invariant gl_Position;void main(){vP=aP;vN=aN;vA=aA;vO=aO;gl_Position=uVP*vec4(aP,1.);}`,
 `in vec3 vP,vN,vA,vO;out vec4 o;uniform int uSt;uniform float uSn,uWl;uniform sampler2D uI;${LIGHT}
 vec4 tri(vec3 p,vec3 w,float s){return texture(uN,p.zy*s)*w.x+texture(uN,p.xz*s+.37)*w.y+texture(uN,p.xy*s+.71)*w.z;}
 vec4 trI(vec3 p,vec3 w,float s){return texture(uI,p.zy*s)*w.x+texture(uI,p.xz*s+.37)*w.y+texture(uI,p.xy*s+.71)*w.z;}
@@ -212,6 +212,10 @@ float cv=.55+.45*smoothstep(.0,.35,b.g*.6+b.r*.4);
 #endif
 vec4 sc=scn(vP,normalize(vN));r=mix(r,vec3(dot(r,vec3(.33)))*vec3(.30,.55,.60)+vec3(.0015,.004,.005),sc.a)+sc.rgb;o=vec4(fog(r,vP),1./(1.+.1*distance(uCam,vP)));}`);
 PS=prog(VO+`uniform mat4 uSM;uniform float uTime;uniform vec3 uCam;${WIND}void main(){gl_Position=uSM*vec4(wp(),1.);}`,`void main(){}`);
+// одна глубина, без цвета: точки должны лечь туда же, куда и при закраске
+PZo=prog(VO+`uniform mat4 uVP;uniform float uTime;uniform vec3 uCam;invariant gl_Position;${WIND}
+void main(){vec3 p=wp();gl_Position=uVP*vec4(p,1.);}`,`void main(){}`);
+PZt=prog(`layout(location=0)in vec3 aP;uniform mat4 uVP;invariant gl_Position;void main(){gl_Position=uVP*vec4(aP,1.);}`,`void main(){}`);
 PSo=prog(`layout(location=0)in vec3 aP;uniform mat4 uSM;void main(){gl_Position=uSM*vec4(aP,1.);}`,`void main(){}`);
 const FS=`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,.99999,1.);}`;
 PSky=prog(FS,`in vec2 vU;out vec4 o;uniform mat4 uCW;uniform vec2 uTan;uniform vec3 uSun,uMn,uHz,uMd,uZn,uGl,uCa,uCb,uDk;uniform float uTime,uK,uNt,uCv,uAu,uMp,uEq,uHq;uniform sampler2D uN;

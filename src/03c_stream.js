@@ -1,7 +1,7 @@
 // ───────── мир по кускам: рядом с игроком и только там, куда ведёт проход ─────────
 // RC: 1 — в кусок ведёт воздух от камеры, 2 — его сосед (стенки), 0 — туда не заглянуть. AIR: с каких сторон кусок открыт
 const NCH=CX*CY*CZ,RC=new Uint8Array(NCH),AIR=new Uint8Array(NCH),RL=[],RQ=new Int32Array(NCH),RD=new Uint8Array(NCH),FARC=44;
-const STR={on:1,ver:0,key:-9,kv:-1,sky:true,last:null,un:0,hz:new Float32Array(24).fill(-9),hon:false,ht:0,hp:[0,0,0],hv:-1,pl:null,cam:null,tri:0};
+const STR={on:1,px:.003,ver:0,key:-9,kv:-1,sky:true,last:null,un:0,hz:new Float32Array(24).fill(-9),hon:false,ht:0,hp:[0,0,0],hv:-1,pl:null,cam:null,tri:0};
 function airOf(c){let a=AIR[c];if(a)return a;a=64;const x0=c%CX*CH,z0=(c/CX|0)%CZ*CH,y0=(c/(CX*CZ)|0)*CH,e=CH-1,XY=NX*NZ;let o=fi(x0,y0,z0);
  for(let u=0;u<CH;u++)for(let v=0;v<CH;v++){if(F[o+NX*u+XY*v]<=0)a|=129;if(F[o+e+NX*u+XY*v]<=0)a|=130;if(F[o+u+XY*v]<=0)a|=132;if(F[o+u+NX*e+XY*v]<=0)a|=136;if(F[o+u+NX*v]<=0)a|=144;if(F[o+u+NX*v+XY*e]<=0)a|=160}
  if(!(a&128))for(let y=1;y<e&&!(a&128);y++)for(let z=1;z<e;z++){const q=o+NX*z+XY*y;for(let x=1;x<e;x++)if(F[q+x]<=0){a|=128;break}}
@@ -38,12 +38,16 @@ function cellify(m,s,ref){const n=m.n;m.cells=null;if(!n)return;const d=m.d,I=[.
  I.forEach((i,j)=>{P_[i]=j;d.set(c.subarray(i*16,i*16+16),j*16);const x=c[i*16+12],y=c[i*16+13],z=c[i*16+14],e=Math.hypot(c[i*16],c[i*16+1],c[i*16+2]),r=m.bs[3]*e,t=y+m.bb[4]*Math.hypot(c[i*16+4],c[i*16+5],c[i*16+6]);if(K[i]!==lk){lk=K[i];m.cells.push(cur={o:j,n:0,a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9]})}cur.n++;[x-r,y-r,z-r].forEach((q,k)=>cur.a[k]=Math.min(cur.a[k],q));[x+r,Math.max(t,y),z+r].forEach((q,k)=>cur.b[k]=Math.max(cur.b[k],q))});
  for(const q of m.cells){q.c=q.a.map((v,k)=>(v+q.b[k])/2);q.r=Math.hypot(...q.b.map((v,k)=>(v-q.a[k])/2));q.h=Math.hypot(q.b[0]-q.a[0],q.b[2]-q.a[2])/2}
  if(ref)for(const q of ref)if(q[2]===m)q[3]=P_[q[3]];m.dirty=true}
+// какая версия модели нужна: e — сколько метров занимает точка экрана на этом расстоянии
+const lvOf=(m,e)=>{if(!STR.on||!m.L)return 0;let k=0;while(k+1<m.L.length&&m.L[k+1][2]<=e)k++;return k};
+// метров в точке экрана на расстоянии d
+const ptM=d=>Math.max(d,.05)*STR.px;
 const instAt=(m,o)=>{for(let i=0;i<4;i++)gl.vertexAttribPointer(5+i,4,gl.FLOAT,false,64,i*16+o*64)};
 // клетки, которые видны. sh — для теней: всё, что попадает в карту тени
-function drawCells(m,far,sh){if(!STR.on||!m.cells)return draw(m);if(!m.n)return;const R=[];let e=null;for(const c of m.cells){let n=c.n;if(sh){if(Math.hypot(c.c[0],c.c[2])-c.h>58)continue}else{const d=Math.hypot(c.c[0]-STR.cam[0],c.c[2]-STR.cam[2])-c.h;if(d>far||!vis(STR.pl,c.c,c.r)||!hz(c.c[0],c.c[2],c.h,c.b[1]))continue}if(e&&e[0]+e[1]===c.o)e[1]+=n;else R.push(e=[c.o,n])}
- if(!R.length)return;gl.bindVertexArray(m.va);gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);if(m.dirty){gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}for(const[o,n]of R){instAt(m,o);gl.drawElementsInstanced(gl.TRIANGLES,m.c,m.t,0,n)}instAt(m,0)}
+function drawCells(m,far,sh){if(!STR.on||!m.cells)return draw(m);if(!m.n)return;const R=[];let e=null;for(const c of m.cells){let n=c.n,lv=0;if(sh){if(Math.hypot(c.c[0],c.c[2])-c.h>58)continue;lv=lvOf(m,.06)}else{const d=Math.hypot(c.c[0]-STR.cam[0],c.c[2]-STR.cam[2])-c.h;if(d>far||!vis(STR.pl,c.c,c.r)||!hz(c.c[0],c.c[2],c.h,c.b[1]))continue;lv=lvOf(m,ptM(d)*1.2)}if(e&&e[0]+e[1]===c.o&&e[2]===lv)e[1]+=n;else R.push(e=[c.o,n,lv])}
+ if(!R.length)return;gl.bindVertexArray(m.va);gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);if(m.dirty){gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}for(const[o,n,k]of R){const l=m.L[k];instAt(m,o);gl.drawElementsInstanced(gl.TRIANGLES,l[1],m.t,l[0],n)}instAt(m,0)}
 // видна ли модель хоть одним экземпляром
-function seenM(m){if(!m.n)return false;if(!STR.on||!m.bs||m.n>24)return true;const d=m.d,[x,y,z,r]=m.bs;for(let i=0,o=0;i<m.n;i++,o+=16){const s=Math.max(Math.hypot(d[o],d[o+1],d[o+2]),Math.hypot(d[o+4],d[o+5],d[o+6]),Math.hypot(d[o+8],d[o+9],d[o+10])),R=r*s+.4,X=d[o]*x+d[o+4]*y+d[o+8]*z+d[o+12],Y=d[o+1]*x+d[o+5]*y+d[o+9]*z+d[o+13],Z=d[o+2]*x+d[o+6]*y+d[o+10]*z+d[o+14];if(!vis(STR.pl,[X,Y,Z],R))continue;if(m.ug?!boxR(m.bb):Y>-2.5&&!hz(X,Z,R,Y+R))continue;return true}return false}
-const drawV=m=>{if(m.cells)drawCells(m,m===ME.grass?44:400);else if(seenM(m))draw(m)};
+function seenM(m){m.lv=0;if(!m.n)return false;if(!STR.on||!m.bs||m.n>24)return true;const d=m.d,[x,y,z,r]=m.bs,c=STR.cam,many=m.L.length>1;let ok=false,e=1e9;for(let i=0,o=0;i<m.n;i++,o+=16){const s=Math.max(Math.hypot(d[o],d[o+1],d[o+2]),Math.hypot(d[o+4],d[o+5],d[o+6]),Math.hypot(d[o+8],d[o+9],d[o+10])),R=r*s+.4,X=d[o]*x+d[o+4]*y+d[o+8]*z+d[o+12],Y=d[o+1]*x+d[o+5]*y+d[o+9]*z+d[o+13],Z=d[o+2]*x+d[o+6]*y+d[o+10]*z+d[o+14];if(!vis(STR.pl,[X,Y,Z],R))continue;if(m.ug?!boxR(m.bb):Y>-2.5&&!hz(X,Z,R,Y+R))continue;ok=true;if(!many)return true;e=Math.min(e,ptM(Math.hypot(X-c[0],Y-c[1],Z-c[2])-R)/s)}if(ok)m.lv=lvOf(m,e*1.2);return ok}
+const drawV=m=>{if(m.cells)drawCells(m,m===ME.grass?44:400);else if(seenM(m)){draw(m);m.lv=0}};
 // ведёт ли проход хоть в один кусок, который задевает эта часть крепи
 function boxR(b){const f=(v,o,n)=>Math.max(0,Math.min(n-1,Math.floor((v-o)/4)));for(let y=f(b[1],OY,CY);y<=f(b[4],OY,CY);y++)for(let z=f(b[2],OZ,CZ);z<=f(b[5],OZ,CZ);z++)for(let x=f(b[0],OX,CX);x<=f(b[3],OX,CX);x++)if(RC[ckey(x,y,z)])return true;return false}

@@ -80,12 +80,22 @@ function nets(fn,mn,mx,c){const n=[0,1,2].map(a=>Math.ceil((mx[a]-mn[a])/c)+1),[
  for(let k=1;k<Z-1;k++)for(let j=1;j<Y-1;j++)for(let i=1;i<X-1;i++){const a=S[at(i,j,k)]>0,Q=(b,v0,v1,v2,v3)=>{if(a===b)return;a?ix.push(v0,v1,v2,v0,v2,v3):ix.push(v0,v2,v1,v0,v3,v2)};
   Q(S[at(i+1,j,k)]>0,id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)]);Q(S[at(i,j+1,k)]>0,id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)]);Q(S[at(i,j,k+1)]>0,id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)])}
  return{p,n:nn,i:ix}}
+// ── простые версии модели: точки, что ближе заданного шага, сливаются в одну. Вершины те же, меняется только список треугольников
+// L — [сдвиг, сколько, шаг в метрах]. Издали треугольник мельче точки экрана, и подробность там только мешает
+const LSTEP=[110,55,26,13];
+function lods(g,r){const n=g.n,I=g.i,V=g.v,out=[];let pc=I.length;if(pc<7500||!(r>0))return out;const hs=1<<Math.ceil(Math.log2(n*2)),T=new Int32Array(hs),rp=new Int32Array(n),X=new Int32Array(n),Y=new Int32Array(n),Z=new Int32Array(n),W=new Int32Array(n),B=new Uint32Array(pc),s=v=>v>.45?2:v<-.45?1:0;
+ for(let i=0,o=0;i<n;i++,o+=12)W[i]=s(V[o+3])+3*s(V[o+4])+9*s(V[o+5])+27*(V[o+9]|0)+800*((V[o+6]*5|0)+7*(V[o+7]*5|0)+49*(V[o+8]*5|0));
+ for(const k of LSTEP){const e=r/k,q=1/e;T.fill(-1);for(let i=0,o=0;i<n;i++,o+=12){const x=X[i]=Math.floor(V[o]*q),y=Y[i]=Math.floor(V[o+1]*q),z=Z[i]=Math.floor(V[o+2]*q),w=W[i];let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791)^Math.imul(w,2654435761);h=(h^h>>>15)&(hs-1);for(;;){const j=T[h];if(j<0){T[h]=rp[i]=i;break}if(X[j]===x&&Y[j]===y&&Z[j]===z&&W[j]===w){rp[i]=j;break}h=(h+1)&(hs-1)}}
+  let m=0;for(let t=0;t<I.length;t+=3){const a=rp[I[t]],b=rp[I[t+1]],c=rp[I[t+2]];if(a!==b&&b!==c&&a!==c){B[m]=a;B[m+1]=b;B[m+2]=c;m+=3}}
+  if(m&&m<pc*.8){out.push([B.slice(0,m),e]);pc=m}}
+ return out}
 // меш + экземпляры (матрица 3×4 + оттенок и доля дневного света)
-function mesh(g,max=1){gl.bindVertexArray(null);const vb=buf(new Float32Array(g.v)),ib=buf(g.n>65535?new Uint32Array(g.i):new Uint16Array(g.i),gl.ELEMENT_ARRAY_BUFFER),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+function mesh(g,max=1,nl=0){gl.bindVertexArray(null);const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let o=0;o<g.v.length;o+=12)for(let k=0;k<3;k++){const q=g.v[o+k];if(q<bb[k])bb[k]=q;if(q>bb[k+3])bb[k+3]=q}
+ const bs=g.v.length?[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2,Math.hypot(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])/2]:null,W4=g.n>65535,LD=nl?[]:lods(g,bs?bs[3]:0),IX=new(W4?Uint32Array:Uint16Array)(LD.reduce((s,q)=>s+q[0].length,g.i.length)),L=[[0,g.i.length,0]];IX.set(g.i);{let o=g.i.length;for(const[b,e]of LD){IX.set(b,o);L.push([o*(W4?4:2),b.length,e]);o+=b.length}}
+ const vb=buf(new Float32Array(g.v)),ib=buf(IX,gl.ELEMENT_ARRAY_BUFFER),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
  [[0,3,0],[1,3,12],[2,3,24],[3,3,36]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,48,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
  const d=new Float32Array(max*16),nb=buf(d,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(5+i);gl.vertexAttribPointer(5+i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(5+i,1)}gl.bindVertexArray(null);
- const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let o=0;o<g.v.length;o+=12)for(let k=0;k<3;k++){const q=g.v[o+k];if(q<bb[k])bb[k]=q;if(q>bb[k+3])bb[k+3]=q}
- return{bb,bs:g.v.length?[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2,Math.hypot(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2])/2]:null,va,nb,d,max,c:g.i.length,t:g.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,dirty:true}}
+ return{bb,bs,L,lv:0,va,nb,d,max,c:g.i.length,t:g.n>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,dirty:true}}
 function put(m,i,x,r=1,g=1,b=1,w=1){const d=m.d,o=i*16;d[o]=x[0];d[o+1]=x[1];d[o+2]=x[2];d[o+3]=r;d[o+4]=x[4];d[o+5]=x[5];d[o+6]=x[6];d[o+7]=g;d[o+8]=x[8];d[o+9]=x[9];d[o+10]=x[10];d[o+11]=b;d[o+12]=x[12];d[o+13]=x[13];d[o+14]=x[14];d[o+15]=w;m.dirty=true}
 const push=(m,x,r,g,b,w)=>{if(m.n<m.max)put(m,m.n++,x,r,g,b,w)};
-function draw(m){if(!m.n)return;if(m.dirty){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}gl.bindVertexArray(m.va);gl.drawElementsInstanced(gl.TRIANGLES,m.c,m.t,0,m.n)}
+function draw(m){if(!m.n)return;if(m.dirty){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.d,0,m.n*16);m.dirty=false}gl.bindVertexArray(m.va);const l=m.lv?m.L[m.lv]:null;gl.drawElementsInstanced(gl.TRIANGLES,l?l[1]:m.c,m.t,l?l[0]:0,m.n)}
